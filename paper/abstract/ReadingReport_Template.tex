@@ -1,0 +1,355 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Extended Abstract Template — CS 59300ILR (Imitation Learning) Project
+%
+% Assignment requirements this template is structured around:
+%   1. Project Team (3-4 students)
+%   2. Project Idea (must be about imitation learning, not RL)
+%   3. Approach + how it moves the frontier of IL (not a reimplementation
+%      or hyperparameter sweep) — includes Related Work (2-4 papers,
+%      their gaps, and how this project differs/builds on them)
+%   4. Evaluation Plan (benchmarks, metrics, target success criteria,
+%      real-world eval / robot access needs)
+%   5. Resources & Risks (datasets, sim envs, pretrained models, compute,
+%      robots; major risks + fallback/descope plan)
+%
+% HARD LIMIT: 2 pages total (including references, per most course
+% policies — confirm with your syllabus). Suggested space budget for a
+% 2-column IEEE double-column-equivalent page count:
+%   - Abstract:           ~3-4 sentences
+%   - Project Idea:       ~1/4 col
+%   - Related Work:       ~1/2 - 3/4 col (2-4 papers)
+%   - Approach/Novelty:   ~3/4 - 1 col
+%   - Evaluation Plan:    ~1/2 col
+%   - Resources & Risks:  ~1/2 col
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[letterpaper, 10pt, journal, twoside]{IEEEtran}
+
+\usepackage{mathrsfs}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{epsfig}
+\usepackage{color}
+\usepackage{hyperref}
+
+%%%% Selective part from steve.lib (kept for consistency with course style)
+\newcommand{\rank}{{\rm rank\;}}
+\newcommand{\image}{{\rm Im\;}}
+\newcommand{\stack}{{\rm stack\;}}
+\newcommand{\Span}{{\rm span\;}}
+\newcommand{\diag}{{\rm diag\;}}
+\newcommand{\col}{{\rm col\;}}
+\newcommand{\cp}{{\rm cp\;}}
+\newcommand{\R}{\mathbb{R}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{problem}{Problem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{property}{Property}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{assumption}{Assumption}
+\newtheorem{exercise}{Exercise}
+\newtheorem{example}{Example}
+\def\n{{\bf n}}
+\def\m{{\bf m}}
+\def\r{{\bf r}}
+\def\c{{\bf c}}
+\def\scr#1{{\mathcal #1}}
+\def\rep#1{(\ref{#1})}
+\def\eq#1{\begin{equation}#1\end{equation}}
+\def\qed{ \rule{.1in}{.1in}}
+
+%%%%% Redefined \matt to avoid conflicts with amsmath
+\def\matt#1{\begin{bmatrix}#1\end{bmatrix}}
+
+\title{Factored Intent Bottlenecks for In-Context Imitation Learning}
+
+% ---- PROJECT TEAM (3-4 students) ----
+\author{Tristan Brideweser, Ayush Kumar, Shrikrishna Rajule, Jack White
+\thanks{CS 59300ILR — Purdue University}
+}
+
+\begin{document}
+
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+In-context imitation learning allows a robot to perform a new task by
+conditioning on a handful of demonstrations at inference time, but
+existing methods compress the demonstration set into an opaque
+representation and implicitly assume every demonstration in the context
+is correct and cleanly executed. However, an operator may
+demonstrate the wrong target, demonstrations may be drawn from a buffer
+mixing several task variants, or a demonstration may be noisy from
+teleoperation error. A policy with no
+internal notion of what each demonstration meant cannot detect that its
+own context is inconsistent, and averages contradictory demonstrations
+into an action valid for neither. We propose encoding each demonstration
+\emph{separately} into a low-dimensional latent whose dimensions are made
+individually nameable by dedicated decoder heads, so that agreement
+across demonstrations is measured factor by factor rather than as an
+opaque distance. This makes rejection of bad demonstrations both possible
+and explainable: a demonstration inconsistent with the rest of the
+context is down-weighted, and the specific factor responsible can be
+named rather than reported as a scalar confidence. Because the
+representation is explicit, we can also \emph{overwrite a single latent
+dimension mid-rollout} and observe whether behavior changes as predicted. We evaluate on simulated single-arm
+pick-and-place in deliberately task-ambiguous scenes, measuring task
+success as the fraction of conflicting, irrelevant, and noisy
+demonstrations in the context is varied. Our hypothesis is that an
+explicitly factored intent representation rejects bad demonstrations more
+reliably than methods inferring an unstructured quality score, and that
+runtime intervention is required to establish that the
+representation is causally responsible.
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Project Idea}
+
+In-context imitation learning (ICIL) lets a robot perform a new task by
+conditioning on a few demonstrations supplied at inference time, with no
+parameter updates. Every method in this line assumes the context is
+clean, that all demonstrations come from the intended task and were
+executed competently. That assumption breaks routinely. A non-expert
+operator may demonstrate the wrong target object or destination,
+demonstrations may be pulled from a shared buffer mixing task variants,
+or an otherwise correct demonstration may contain tremor, hesitation, or
+a failed grasp. Because the policy compresses the whole set into one
+opaque representation, it has no way to notice that its own context is
+inconsistent, and averaging contradictory demonstrations can produce an
+action valid for neither. The failure is worst when the scene itself is
+task-ambiguous, since the policy must then recover intent from context
+alone with no scene cues to fall back on.
+
+Our research question is: \emph{can a policy infer, per demonstration, an
+explicit and individually nameable representation of what that
+demonstration was trying to achieve, and use disagreement among those
+representations to reject bad demonstrations in a way that can be both
+named and causally verified?} We claim this matters for two reasons.
+First, rejection needs a space in which disagreement is meaningful; an
+unstructured embedding gives only a distance, while a factored one says
+\emph{which} factor the demonstrations disagree on. Second, a stated
+reason is only worth something if it is the actual cause, which requires
+intervening on the representation rather than reading it.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Related Work}
+% Identify 2-4 closely related papers/approaches. For each: (1) briefly
+% describe it, (2) name a limitation, unanswered question, or gap, and
+% (3) state how your proposal differs from or builds on it. This is not
+% a comprehensive survey — keep it tight and comparative.
+%
+% Suggested structure (one short paragraph per work, or a compact list):
+%
+% \textbf{[Author et al., Year] --- Method Name.} One sentence on what
+% it does. \textit{Gap:} one sentence on its limitation. \textit{Our
+% difference:} one sentence on how this project addresses that gap.
+%
+% Repeat for 2-4 papers, then close with 1-2 sentences synthesizing the
+% overall gap your project targets.
+
+\textbf{\href{https://arxiv.org/abs/2408.15980}{ICRT}: in-context
+imitation learning.} Treats ICIL as next-token prediction over
+concatenated sensorimotor trajectories, letting a causal transformer
+implicitly decide what in the prompt matters. 
+\begin{itemize}
+    \item \textit{Gap:} the
+demonstration set is assumed coherent and clean; there is no
+representation in which two demonstrations can be said to disagree, and no
+account of what the policy inferred.
+\item \textit{Our difference:} we encode
+each demonstration separately into a factored latent, making disagreement
+explicit and inspectable.
+\end{itemize}
+ 
+
+\textbf{\href{https://arxiv.org/abs/1909.09314}{PEMIRL}: few-shot intent
+inference.} Meta-learns a probabilistic context variable from
+unstructured multi-task demonstrations, inferring the intent of a new task
+from a single demonstration without gradient updates. 
+
+\begin{itemize} 
+
+\item \textit{Gap:} the
+context variable is a black box, never decomposed into nameable
+factors, never validated as causally used, and assumed to summarize a
+coherent demonstration set. 
+\item \textit{Our difference:} we factor the latent,
+name its dimensions with dedicated decoders, and verify causal use by
+runtime intervention.
+\end{itemize}
+
+\textbf{\href{https://arxiv.org/abs/2506.15157}{Robust Instant Policy}
+(RIP).} Generates multiple candidate trajectories in-context and
+aggregates them with a Student's-$t$ distribution to suppress outliers.
+\begin{itemize}
+\item \textit{Gap:} filters trajectories the model itself generated, not the
+input demonstrations, and produces no intent representation, so a rejected
+candidate cannot be explained. 
+\item \textit{Our difference:} we reject at the
+input side, before conditioning, and can name the factor responsible.
+\end{itemize}
+
+\textbf{\href{https://arxiv.org/abs/2105.04289}{Concept bottleneck
+models}.} Shows that bottleneck latents frequently fail interpretability
+and intervenability, with learned concepts encoding information beyond
+their labels. 
+
+\begin{itemize} 
+\item \textit{Gap / motivation:} establishes that high probe
+accuracy systematically overstates faithfulness. 
+\item \textit{Our difference:}
+we treat this as a design constraint rather than an afterthought, making
+runtime intervention the primary explainability metric and probing a
+secondary diagnostic.
+\end{itemize}
+
+Together these span in-context imitation, few-shot intent inference, and
+demonstration filtering, but none produces a per-demonstration intent
+representation that is simultaneously factored, used for rejection, and
+causally verified.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Proposed Approach and Novelty}
+% Describe your approach concretely, and be explicit about HOW it moves
+% the frontier of imitation learning (new algorithm/objective, new
+% assumption relaxed, new problem setting, new theoretical result,
+% new combination of ideas at meaningful scale, etc.). This should not
+% read as a reimplementation or a hyperparameter sweep of prior work.
+% If the result may be negative, that's acceptable — say what would
+% make the negative result informative.
+%
+
+\subsection{Setup:} 
+A single simulated arm performs a standard pick-and-place
+manipulation task. The scene is constructed so that the same physical
+configuration admits several distinct task intents, meaning the scene
+alone does not identify what should be done and the policy must recover
+intent from the demonstrations. Demonstrations are generated by a scripted
+expert, which provides ground-truth intent labels for training-time
+supervision and allows corruption to be injected at known rates.
+
+\subsection{Factored per-demonstration encoding:} 
+Each demonstration $D_k$ is
+encoded \emph{independently} by a shared encoder into a low-dimensional
+latent $z_k$. A small number of dimensions are discrete and correspond to
+the intent factors; the remainder are continuous and capture execution
+style. Encoding separately, rather than pooling the set into one vector,
+is what makes disagreement representable at all, a pooled latent
+averages conflict away before it can be detected.
+
+\subsection{Naming the dimension: } 
+Semantics are not expected to emerge from
+regularization alone, which is known to yield separated but unnamed axes.
+Instead each intent dimension is read by a small dedicated decoder that
+sees \emph{only} that dimension and is trained to predict the
+corresponding ground-truth factor. Labels are used during training only;
+at inference the policy sees no task label. Because the intent dimensions
+are supervised, decoder accuracy alone is not evidence of faithfulness,
+which motivates the intervention test below.
+
+\subsection{Rejection by factor-wise disagreement: } 
+With named dimensions,
+trust is computed per factor rather than as a distance in an arbitrary
+space. A demonstration whose decoded intent differs from the rest of the
+context is down-weighted on that factor, and the judgment is reportable in
+words rather than as an opaque scalar. Encoder uncertainty on a dimension
+provides a separate signal for noisy demonstrations, whose intent is
+correct but whose execution is degraded. Trust is left unnormalized, so
+the policy can express low confidence in the \emph{entire} context rather
+than merely reallocating trust among its members. The resulting weighted
+latent conditions a causal policy transformer that predicts the next
+action.
+
+\subsection{Novelty and causal validation: } 
+The contribution is that
+interpretability is load-bearing rather than decorative: the same
+structure that names what each demonstration meant is the structure that
+decides which to reject. We test this directly by \emph{overwriting a
+single latent dimension mid-rollout} (causal intervention) and checking
+whether behavior changes as predicted. If probing succeeds but
+intervention fails, the representation is correlated rather than used, the
+stated explanation for rejection is fiction, and we would report that as a
+negative result about correlational interpretability claims in ICIL.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Evaluation Plan}
+% Benchmarks/environments/datasets you will evaluate on and why they are
+% appropriate. Metrics you will report (e.g., success rate, return,
+% trajectory distance, sample efficiency, generalization gap, etc.).
+% State a concrete hypothesis or target (e.g., a target success rate,
+% or a comparison you expect to hold against a baseline). State whether
+% you plan a real-world evaluation, and if so, what robot access/hardware
+% you would need and from where.
+
+
+We use ManiSkill (fallback: Robosuite) with a single Franka arm and
+low-dimensional state observations with demonstrations self-generated by a scripted expert with known intent labels.
+
+\subsection{Robustness: } 
+We sweep the fraction of bad demonstrations in the
+context, reporting three types separately since each has a different
+signature: \emph{conflicting} (correct scene, wrong intent),
+\emph{irrelevant} (different scene), and \emph{noisy} (correct intent,
+degraded execution). We report task success against a flat ICIL baseline,
+an oracle conditioned on true intent, and an oracle-filtered baseline with
+bad demonstrations removed, which isolates how much of the filtering
+problem we solve. We also report AUROC (Area Under the ROC Curve) of the trust weights for
+identifying corrupted demonstrations, and \emph{trajectory coherence},
+whether some valid task is completed cleanly, which separates selecting
+the wrong intent from averaging conflicting intents into an action valid
+for neither.
+
+\subsection{Explainability: } 
+Our primary metric is intervention success, defined as the
+rate at which overwriting one intent dimension mid-rollout redirects
+behavior to the corresponding target. We fix the criterion in advance
+(redirection in a majority of rollouts) so the claim is falsifiable, and
+evaluate on held-out factor combinations to test that the causal structure
+composes. Probe accuracy is reported only as a secondary diagnostic, since
+supervised dimensions decode accurately by construction.
+
+\vspace{1em}
+
+We assume corruption is minority-valued; at a balanced split the intended
+intent is not identifiable and success is capped near chance for any
+method, so we report that split as a designed control where coherence is
+the informative metric. Evaluation is simulation-only.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Resources and Risks}
+% Resources: datasets, simulation environments, pretrained models,
+% compute (GPUs/cluster access), and physical robots/hardware needed.
+%
+% Risks: identify the 1-3 biggest technical or experimental risks to
+% completing this project in the course timeline. For each, describe a
+% fallback plan — how you would descope, simplify the evaluation, or
+% substitute a more tractable benchmark/environment if the original
+% plan proves infeasible.
+
+% \bibliographystyle{unsrt}
+% \bibliography{Reference}
+
+
+\subsection{Resources:} 
+ManiSkill (fallback Robosuite) with a single simulated
+Franka arm and low-dimensional state observations, self-generated
+demonstrations from a scripted waypoint expert with known intent labels
+and controlled corruption, and small transformers trainable on a single
+consumer GPU; no physical robot access is required, since the core claim
+is evaluable in simulation where ground-truth intent is known.
+
+\subsection{Risks:} The main risk is that the latent is named but unused:
+decoder supervision establishes what a dimension means, not that the
+policy reads it, and concept bottlenecks are known to leak information
+around the intended path. If intervention fails while probing succeeds, we
+will train the policy against counterfactual expert actions under an
+overwritten dimension; if that also fails, the negative result, that
+probe-based interpretability claims do not transfer to ICIL, is itself
+reportable and becomes our fallback contribution. Secondarily, if the flat
+ICIL baseline already handles corrupted context well, the robustness claim
+collapses and we descope to the explainability result alone; and if
+training all four factor combinations proves too slow for the timeline, we
+reduce to a single varying factor and a smaller context size, preserving
+both the rejection and intervention experiments at reduced generality.
+\end{document}
