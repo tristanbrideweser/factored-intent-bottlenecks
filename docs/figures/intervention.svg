@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="424" viewBox="0 0 960 424" role="img" aria-labelledby="iv-title iv-desc">
+<title id="iv-title">The causal test: write one latent dim mid-rollout</title>
+<desc id="iv-desc">Probing only reads the latent; the causal test writes one dim mid-rollout and checks that the robot's path follows the edit.</desc>
+<style>
+text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.t{font-size:15px;font-weight:600}
+.ct{font-size:14px;font-weight:600}
+.l{font-size:13px}
+.s{font-size:12px}
+.b{font-weight:600}
+.m{fill:#59636e}
+.mono{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:13px}
+.monos{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:12px}
+.sub{font-size:10px}
+</style>
+<defs>
+<marker id="iv-arrow-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0.5 L 9 5 L 0 9.5 z" fill="#1f2328"/></marker>
+<marker id="iv-arrow-grey" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0.5 L 9 5 L 0 9.5 z" fill="#57606a"/></marker>
+<marker id="iv-arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0.5 L 9 5 L 0 9.5 z" fill="#6d28d9"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="423" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="24" y="38" text-anchor="start" class="t">One rollout, with the destination dim overwritten at t*</text>
+<rect x="24" y="56" width="496" height="348" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+<rect x="60" y="90" width="100" height="60" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="110" y="124" text-anchor="middle" class="s b" style="fill:#0969da">blue bin</text>
+<rect x="384" y="90" width="100" height="60" rx="6" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/>
+<text x="434" y="124" text-anchor="middle" class="s b" style="fill:#1a7f37">green bin</text>
+<rect x="242.0" y="306.0" width="24" height="24" rx="3" fill="#cf222e" stroke="none"/>
+<text x="234" y="322" text-anchor="end" class="s m">red</text>
+<rect x="280.0" y="306.0" width="24" height="24" rx="3" fill="#bf8700" stroke="none"/>
+<text x="312" y="322" text-anchor="start" class="s m">yellow</text>
+<path d="M 257 404 A 15 15 0 0 1 287 404 Z" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="293" y="399" text-anchor="start" class="s m">arm base</text>
+<path d="M 272 389 C 272 368, 286 348, 291 332" fill="none" stroke="#1f2328" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M 292 305 C 288 278, 252 252, 220 238" fill="none" stroke="#1f2328" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M 220 238 C 184 216, 124 206, 114 151" fill="none" stroke="#57606a" stroke-width="3.5" stroke-dasharray="8 6" marker-end="url(#iv-arrow-grey)"/>
+<path d="M 220 238 C 274 234, 396 234, 430 151" fill="none" stroke="#6d28d9" stroke-width="3.5" marker-end="url(#iv-arrow-violet)"/>
+<circle cx="220" cy="238" r="5" fill="#1f2328" stroke="#ffffff" stroke-width="1.5"/>
+<path d="M 208.1 243.6 L 199.7 254.1 L 204.9 254.1 L 202.8 262.4 L 212.3 250.9 L 207.1 250.9 L 209.2 243.6 Z" fill="#1f2328" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/>
+<text x="194" y="260" text-anchor="end" class="l" style="font-weight:600">t*: overwrite</text>
+<text x="194" y="277" text-anchor="end" class="l">destination</text>
+<text x="194" y="294" text-anchor="end" class="l"><tspan style="fill:#0969da;font-weight:600">blue</tspan> → <tspan style="fill:#1a7f37;font-weight:600">green</tspan></text>
+<path d="M 156.5 167.5 L 167.5 178.5 M 167.5 167.5 L 156.5 178.5" fill="none" stroke="#57606a" stroke-width="3" stroke-linecap="round"/>
+<text x="176" y="177" text-anchor="start" class="l" style="fill:#57606a;font-weight:600">ignores the edit</text>
+<text x="176" y="194" text-anchor="start" class="l" style="fill:#57606a">→ named but unused</text>
+<path d="M 299.5 265 L 305.2 270.7 L 315.2 258.7" fill="none" stroke="#6d28d9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="322" y="270" text-anchor="start" class="l" style="fill:#6d28d9;font-weight:600">redirects</text>
+<text x="322" y="287" text-anchor="start" class="l" style="fill:#6d28d9">→ the factor is used (faithful)</text>
+<rect x="544" y="20" width="392" height="184" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<text x="560" y="46" text-anchor="start" class="ct">Probe (reads)</text>
+<text x="560" y="82" class="mono">z<tspan dy="4" class="sub">k</tspan></text>
+<rect x="596" y="62" width="40" height="30" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="616" y="82" text-anchor="middle" class="s" style="fill:#2e1065">obj</text>
+<rect x="636" y="62" width="46" height="30" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="2.5"/>
+<text x="659" y="82" text-anchor="middle" class="s" style="fill:#2e1065;font-weight:600">dest</text>
+<rect x="682" y="62" width="46" height="30" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="705" y="82" text-anchor="middle" class="s" style="fill:#2e1065">style</text>
+<text x="740" y="82" text-anchor="start" class="s m">one demo's latent</text>
+<rect x="609" y="118" width="100" height="28" rx="6" fill="#eaeef2" stroke="#6e7781" stroke-width="1.2"/>
+<text x="659" y="136" text-anchor="middle" class="s">decoder g<tspan dy="3" class="sub">ψ</tspan></text>
+<path d="M 659 92 L 659 117" fill="none" stroke="#1f2328" stroke-width="1.5" marker-end="url(#iv-arrow-ink)"/>
+<rect x="735" y="118" width="116" height="28" rx="6" fill="#ffffff" stroke="#57606a" stroke-width="1.2"/>
+<text x="745" y="136" class="s">destination = <tspan style="fill:#0969da;font-weight:600">blue</tspan></text>
+<path d="M 709 132 L 734 132" fill="none" stroke="#1f2328" stroke-width="1.5" marker-end="url(#iv-arrow-ink)"/>
+<text x="560" y="168" text-anchor="start" class="s m">accurate by construction (supervised)</text>
+<text x="560" y="184" text-anchor="start" class="s m">→ secondary diagnostic only</text>
+<rect x="544" y="220" width="392" height="184" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<text x="560" y="246" text-anchor="start" class="ct">Intervention (writes)</text>
+<rect x="560" y="258" width="227" height="26" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="586" y="275" class="monos">z<tspan dy="4" class="sub">ctx</tspan><tspan dy="-4">[destination] := </tspan><tspan style="fill:#1a7f37;font-weight:600">green</tspan></text>
+<path d="M 574.5 264.2 L 568.5 271.8 L 572.2 271.8 L 570.8 277.8 L 577.5 269.5 L 573.8 269.5 L 575.2 264.2 Z" fill="#1f2328" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/>
+<text x="560" y="324" class="mono">z<tspan dy="4" class="sub">ctx</tspan></text>
+<rect x="596" y="304" width="40" height="30" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="616" y="324" text-anchor="middle" class="s" style="fill:#2e1065">obj</text>
+<rect x="636" y="304" width="46" height="30" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="2.5"/>
+<text x="659" y="324" text-anchor="middle" class="s" style="fill:#2e1065;font-weight:600">dest</text>
+<rect x="682" y="304" width="46" height="30" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="705" y="324" text-anchor="middle" class="s" style="fill:#2e1065">style</text>
+<path d="M 659 284 L 659 303" fill="none" stroke="#1f2328" stroke-width="1.5" marker-end="url(#iv-arrow-ink)"/>
+<rect x="748" y="305" width="71" height="28" rx="6" fill="#eaeef2" stroke="#6e7781" stroke-width="1.2"/>
+<text x="783.5" y="323" text-anchor="middle" class="s">policy π<tspan dy="3" class="sub">θ</tspan></text>
+<path d="M 728 319 L 747 319" fill="none" stroke="#1f2328" stroke-width="1.5" marker-end="url(#iv-arrow-ink)"/>
+<rect x="839" y="305" width="66" height="28" rx="6" fill="#ffffff" stroke="#57606a" stroke-width="1.2"/>
+<text x="872" y="323" text-anchor="middle" class="s">behavior</text>
+<path d="M 819 319 L 838 319" fill="none" stroke="#1f2328" stroke-width="1.5" marker-end="url(#iv-arrow-ink)"/>
+<text x="560" y="356" text-anchor="start" class="s m">pass if redirected in &gt; 50% of rollouts (fixed in advance)</text>
+<text x="560" y="372" text-anchor="start" class="s m">run on held-out factor combos</text>
+<text x="560" y="388" text-anchor="start" class="s m">(e.g. yellow → green, as drawn; never seen in training)</text>
+</svg>
