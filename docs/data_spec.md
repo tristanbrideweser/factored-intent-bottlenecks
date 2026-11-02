@@ -2,12 +2,7 @@
 
 **Status:** draft, 2026-11-01. The expert, style labels, recorder and noisy
 demos all work and are tested on throwaway batches. No dataset has been
-generated yet. **Ayush and Tristan, please check this against the model
-architecture before we generate the dataset.** The decisions that need your
-answer are collected in the [review checklist](#review-checklist) at the end.
-
-Owner: Krishna. Environment: Jack's `PickPlace4x4-v1` (`ilr_env/`). Everything
-marked "implemented" exists and is tested; the rest is proposed.
+generated yet. Everything marked "implemented" exists and is tested; the rest is proposed.
 
 ## 1. Task and splits
 
@@ -216,7 +211,7 @@ this decision. (R6.)
 
 ## 5. Demo types and how many (proposed)
 
-The loader (Ayush) builds contexts. Recording only provides the demos.
+The loader builds contexts. Recording only provides the demos.
 
 | Type | Layout vs. target | Intent | Execution | Recorded as |
 |---|---|---|---|---|
