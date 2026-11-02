@@ -8,12 +8,14 @@ version = "0.1.0"
 description = "ManiSkill pick-and-place environment for factored intent bottlenecks in in-context imitation learning"
 requires-python = ">=3.10,<3.15"
 dependencies = [
-    "mani_skill-nightly",
+    "mani_skill-nightly==2026.8.2.400",  # pinned: env uses ManiSkill internals
     "torch",
     "numpy",
     "pin",
     "ruckig",
     "pillow",
+    "scipy",  # Savitzky-Golay derivatives for speed and jerk labels
+    "matplotlib",  # validation figures in scripts/
 ]
 
 [tool.setuptools]
