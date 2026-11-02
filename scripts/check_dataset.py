@@ -6,6 +6,8 @@ Checks (exits with code 1 if any fails):
   - collection finished (info.json status "complete")
   - every manifest entry has its .npz, ids are unique, arrays have the documented
     shapes and only finite values
+  - every camera listed for a demo has a video with one 128x128 RGB frame per obs
+    row (the same cameras for every demo)
   - held-out intents appear only in the test split; no layout (by seed or by
     content) appears in more than one split
   - only the intended cube moved; actions track where the arm actually went
@@ -20,9 +22,10 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import imageio.v2 as imageio
 import numpy as np
 
-from ilr_env.dataset import FORMAT_VERSION, STEP_ARRAYS, load_demo, load_manifest
+from ilr_env.dataset import FORMAT_VERSION, STEP_ARRAYS, load_demo, load_manifest, video_path
 from ilr_env.expert import Phase
 from ilr_env.frames import obs_to_base
 from ilr_env.intents import Intent
@@ -35,6 +38,21 @@ OTHER_CUBE_TOLERANCE = 0.02  # m: other cubes may be nudged at most this much (t
 ACTION_TRACKING_TOLERANCE = 0.08  # m: commanded TCP position vs. where the TCP is one step later
 MAX_DELAY = 20  # steps searched when estimating the arm's tracking delay
 DELAY_TOLERANCE = 2  # steps: a demo's delay may differ this much from the dataset's typical delay
+VIDEO_FRAME_SHAPE = (128, 128, 3)
+
+
+def check_video(path: Path, expected_frames: int) -> str | None:
+    """Problem with one camera video (missing, wrong frame count or size), or None."""
+    if not path.exists():
+        return "video missing"
+    with imageio.get_reader(path) as reader:
+        frames = reader.count_frames()
+        first = reader.get_data(0)
+    if frames != expected_frames:
+        return f"{frames} frames, expected {expected_frames} (one per obs row)"
+    if first.shape != VIDEO_FRAME_SHAPE:
+        return f"frame shape {first.shape}, expected {VIDEO_FRAME_SHAPE}"
+    return None
 
 
 def tracking_delay(action: np.ndarray, tcp_pos: np.ndarray) -> int:
@@ -84,6 +102,7 @@ def main():
     layouts_by_split = defaultdict(set)  # layout content, rounded, to catch duplicates across splits
     frame_err, max_lag, max_other_move, steps = 0.0, 0.0, 0.0, []
     delays: dict[str, int] = {}  # demo_id -> arm tracking delay (steps)
+    camera_sets: set[tuple[str, ...]] = set()  # every demo should list the same cameras
     for meta in manifest:
         arrays = load_demo(args.dataset, meta.demo_id)
         t = meta.num_steps
@@ -118,6 +137,10 @@ def main():
                            f"{meta.demo_id}: actions and TCP positions are {lag * 100:.1f} cm apart")
             if t > 4 * MAX_DELAY:
                 delays[meta.demo_id] = tracking_delay(action, tcp_pos)
+        camera_sets.add(tuple(meta.cameras))
+        for camera in meta.cameras:
+            problem = check_video(video_path(args.dataset, meta.demo_id, camera), t + 1)
+            checks.require(problem is None, f"{meta.demo_id} {camera}: {problem}")
         if meta.noisy:
             events = meta.noise.get("events", [])
             checks.require("skill" in meta.noise, f"{meta.demo_id}: noisy demo without a skill level")
@@ -135,6 +158,7 @@ def main():
                            f"{meta.demo_id}: {key} {stored} != recomputed {labels[key]}")
 
     checks.require(frame_err <= FRAME_TOLERANCE, f"base-frame arrays differ from obs by up to {frame_err * 1000:.2f} mm")
+    checks.require(len(camera_sets) <= 1, f"demos record different cameras: {sorted(camera_sets)}")
     typical_delay = int(np.median(list(delays.values()))) if delays else 0
     for demo_id, d in delays.items():
         checks.require(abs(d - typical_delay) <= DELAY_TOLERANCE,
@@ -171,6 +195,9 @@ def main():
         v = np.array([getattr(m, key) for m in manifest])
         print(f"  {key}: {v.min():.3f} - {v.max():.3f} (median {np.median(v):.3f})")
     print(f"  intents used: {dict(sorted(Counter(m.intent for m in manifest).items()))}")
+    video_mb = sum(f.stat().st_size for f in (args.dataset / "demos").glob("*.mp4")) / 1e6
+    print(f"  cameras: {', '.join(manifest[0].cameras) if manifest and manifest[0].cameras else 'none'}"
+          f" ({video_mb:.1f} MB of video)")
     print(f"  max base-frame vs obs difference: {frame_err * 1000:.3f} mm; max action-to-TCP distance "
           f"{max_lag * 100:.1f} cm; largest move of a non-intended cube {max_other_move * 100:.2f} cm")
     if delays:

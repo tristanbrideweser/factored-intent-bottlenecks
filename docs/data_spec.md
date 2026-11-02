@@ -91,19 +91,22 @@ outputs/datasets/<name>/
   info.json            how it was generated: status, settings, env, seed scheme, counts, failures, git revision
   manifest.jsonl       one JSON line of metadata per demo
   demos/<demo_id>.npz  per-step arrays for one demo
+  demos/<demo_id>.<camera>.mp4  one video per camera (overhead, top_down, hand_camera)
 ```
 
 `info.json` says `"status": "complete"` only when collection finished; the
-validator rejects anything else. Each `.npz` is written to a temporary file and
-renamed, and its manifest line is written after it, so a crash never leaves a
-manifest entry without its file.
+validator rejects anything else. Each file is written to a temporary name and
+renamed, and the manifest line is written after them, so a crash never leaves a
+manifest entry without its files. This is format version 2 (version 1 had no
+videos).
 
 Loading in training code:
 
 ```python
-from ilr_env.dataset import load_manifest, load_demo, iter_demos
+from ilr_env.dataset import load_manifest, load_demo, load_video, iter_demos
 metas = load_manifest(path)                # list of DemoMeta
 arrays = load_demo(path, metas[0].demo_id) # dict of numpy arrays
+frames = load_video(path, metas[0].demo_id, "hand_camera")  # (T+1, 128, 128, 3) uint8
 for meta, arrays in iter_demos(path, split="train"): ...
 ```
 
@@ -137,6 +140,7 @@ index. Clean demos are numbered `00`, `01`, ...; noisy demos `n20`, `n21`, ....
 | `noise` | dict | `skill`, `plan` (everything decided up front) and `events` (type, phase, start/end step); empty for clean demos |
 | `success`, `coherent` | bool | from the env's `evaluate()` at the end (always true when written) |
 | `num_steps` | int | T |
+| `cameras` | list[str] | cameras recorded for this demo, one `demos/<demo_id>.<camera>.mp4` each; empty if recorded with `--no-images` |
 
 **Per-step arrays (`.npz`)**
 
@@ -202,12 +206,22 @@ Validation (`python scripts/style_check.py`, 200 demos, figure in
 - Measured labels and commanded limits are different quantities, so both are
   stored. (R3.)
 
-**Camera images** are not stored by default (about 14 MB per demo uncompressed
-at 128 x 128). Any demo can be re-rendered later from its seed, layout, intent
-and actions (section 1), and a small evaluation subset can be recorded with
-images.
-Note: the env's docstring says the dataset records RGB + state; that predates
-this decision. (R6.)
+**Camera images (implemented):** every demo records three 128 x 128 RGB
+cameras, one frame per `obs` row (frame t is taken with `obs[t]`):
+
+| Camera | Where | Field of view |
+|---|---|---|
+| `overhead` | far side of the table, about 37 degrees up, looking back at the robot | 0.85 rad |
+| `top_down` | straight down over the workspace; image up = away from the robot | 0.62 rad |
+| `hand_camera` | on the gripper (ManiSkill's `panda_wristcam` robot, now the env's default) | 90 degrees |
+
+Each camera is stored as `demos/<demo_id>.<camera>.mp4`: H.264, 50 fps, full
+colour resolution (yuv444p, so the small coloured cubes keep their colours),
+quality CRF 18. That is visually lossless and far smaller than raw frames
+(about 14.5 MB per camera per demo raw, 9.4 MB as compressed npz). Read frames
+with `load_video`. `collect.py --no-images` records state only. The main
+experiments still use state; the images allow a camera-based policy later
+without regenerating data. (R6.)
 
 ## 5. Demo types and how many (proposed)
 
@@ -291,9 +305,11 @@ scores higher than a random clean one:
   style. (R9.)
 
 **Pilot dataset for the midterm:** 100 train + 10 val + 20 test layouts x 2
-intents x (5 clean + 2 noisy) demos = 1,820 demos (1,300 clean, 520 noisy),
-roughly 115 MB and about an hour on the lab workstation at the current rate
-(a throwaway 56-demo batch took 99 s and passed every check). Recording uses
+intents x (5 clean + 2 noisy) demos = 1,820 demos (1,300 clean, 520 noisy).
+State-only, that was about 115 MB and an hour on the lab workstation (a
+throwaway 56-demo batch took 99 s and passed every check); with three cameras
+recording is slower and the videos add to the size, to be re-measured on the
+first batch. Recording uses
 `max_episode_steps=1500`, since slow styles plus noise can pass 1000 steps.
 The full dataset (~500 layouts) comes later.
 
@@ -317,8 +333,9 @@ Please reply with OK or a change for each item.
   longest T your loader must handle?
 - **R5. Source and destination labels:** indices 0-3 as in section 1. Is that
   what your decoders use?
-- **R6. Observations:** state only (61 numbers) for the main experiments, with
-  images re-rendered later if needed. Still agreed?
+- **R6. Observations:** state (61 numbers) for the main experiments; all three
+  cameras are recorded too (section 4). Is state still the main policy input,
+  and do you need any other camera or resolution?
 - **R7. Anything else** your loader or losses need per demo or per step?
 - **R8. Style in context:** must the target copy its context's style? (If yes,
   demos are recorded in style groups; see section 5.)

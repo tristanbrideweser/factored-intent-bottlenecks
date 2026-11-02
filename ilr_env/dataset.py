@@ -6,11 +6,12 @@ A dataset is a directory:
       info.json          how it was generated (settings, counts, format version);
                          "status" is "complete" only after collection finished
       manifest.jsonl     one JSON line of metadata per demo
-      demos/<demo_id>.npz  per-step arrays for one demo
+      demos/<demo_id>.npz           per-step arrays for one demo
+      demos/<demo_id>.<camera>.mp4  one video per camera, frame t = obs[t]
 
-`write_demo` is used by scripts/collect.py; `load_manifest` and `load_demo` are
-what a training loader needs. Nothing else should read or write these files
-directly, so the format is defined here only.
+`write_demo` is used by scripts/collect.py; `load_manifest`, `load_demo` and
+`load_video` are what a training loader needs. Nothing else should read or
+write these files directly, so the format is defined here only.
 """
 
 from __future__ import annotations
@@ -21,13 +22,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterator
 
+import imageio.v2 as imageio
 import numpy as np
 
 from .expert import PHASE_INDEX, ExpertRollout
 from .frames import obs_to_base
 from .style import measure_motion, motion_labels
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2  # 2: camera videos (manifest field `cameras`)
+
+# Camera videos: H.264 at the control rate. yuv444p keeps full colour resolution,
+# which matters for telling the small coloured cubes apart at 128x128.
+VIDEO_FPS = 50
+VIDEO_CRF = 18  # x264 quality: 0 = lossless, 18 = visually lossless, higher = smaller
 
 # Per-step arrays in every .npz and their per-row shapes. T = number of actions.
 STEP_ARRAYS = {
@@ -67,6 +74,7 @@ class DemoMeta:
     success: bool = True
     coherent: bool = True
     num_steps: int = 0
+    cameras: list[str] = field(default_factory=list)  # one demos/<demo_id>.<camera>.mp4 each
 
 
 def demo_arrays(rollout: ExpertRollout, dt: float) -> dict[str, np.ndarray]:
@@ -91,15 +99,33 @@ def labels_for(arrays: dict[str, np.ndarray], rollout: ExpertRollout) -> dict[st
     return motion_labels(arrays["tcp_speed"], arrays["tcp_jerk"], rollout.phases)
 
 
-def write_demo(dataset_dir: Path, meta: DemoMeta, arrays: dict[str, np.ndarray]) -> None:
-    """Saves one demo's arrays, then appends its metadata line to the manifest.
+def video_path(dataset_dir: Path, demo_id: str, camera: str) -> Path:
+    return Path(dataset_dir) / "demos" / f"{demo_id}.{camera}.mp4"
 
-    Crash-safe ordering: the .npz is written to a temporary file and renamed into
-    place, and only then is the manifest line written and flushed to disk. So a
-    manifest entry never points at a missing or half-written file.
+
+def write_video(path: Path, frames: np.ndarray) -> None:
+    """Writes (N, H, W, 3) uint8 frames as an H.264 video, crash-safe (temp file + rename)."""
+    partial = path.with_name(path.stem + ".partial.mp4")
+    with imageio.get_writer(partial, fps=VIDEO_FPS, codec="libx264", macro_block_size=1,
+                            pixelformat="yuv444p", ffmpeg_params=["-crf", str(VIDEO_CRF)]) as writer:
+        for frame in frames:
+            writer.append_data(frame)
+    os.replace(partial, path)
+
+
+def write_demo(dataset_dir: Path, meta: DemoMeta, arrays: dict[str, np.ndarray],
+               images: dict[str, np.ndarray] | None = None) -> None:
+    """Saves one demo's arrays and camera videos, then appends its metadata line.
+
+    Crash-safe ordering: each file is written to a temporary name and renamed
+    into place, and only then is the manifest line written and flushed to disk.
+    So a manifest entry never points at a missing or half-written file.
     """
     demos = Path(dataset_dir) / "demos"
     demos.mkdir(parents=True, exist_ok=True)
+    for camera, frames in (images or {}).items():
+        write_video(video_path(dataset_dir, meta.demo_id, camera), frames)
+    meta.cameras = sorted(images or {})
     final = demos / f"{meta.demo_id}.npz"
     partial = final.with_suffix(".npz.partial")
     with open(partial, "wb") as f:
@@ -119,6 +145,12 @@ def load_manifest(dataset_dir: Path) -> list[DemoMeta]:
 def load_demo(dataset_dir: Path, demo_id: str) -> dict[str, np.ndarray]:
     with np.load(Path(dataset_dir) / "demos" / f"{demo_id}.npz") as data:
         return {k: data[k] for k in data.files}
+
+
+def load_video(dataset_dir: Path, demo_id: str, camera: str) -> np.ndarray:
+    """One camera's frames as a (T+1, H, W, 3) uint8 array; frame t goes with obs[t]."""
+    with imageio.get_reader(video_path(dataset_dir, demo_id, camera)) as reader:
+        return np.stack([frame for frame in reader])
 
 
 def iter_demos(dataset_dir: Path, split: str | None = None) -> Iterator[tuple[DemoMeta, dict[str, np.ndarray]]]:

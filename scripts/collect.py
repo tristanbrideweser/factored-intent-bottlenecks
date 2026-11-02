@@ -15,6 +15,9 @@ Intent pairs rotate between sharing the cube, sharing the zone, and sharing
 neither, and each intent is used about equally often. Held-out intents never
 appear in train or val. Layout seeds are disjoint between splits.
 
+Every demo also records all three cameras (overhead, top_down, hand_camera) as
+one MP4 each; pass --no-images to record state only (faster, much smaller).
+
 Check the result with scripts/check_dataset.py.
 """
 
@@ -32,7 +35,7 @@ import mani_skill
 import numpy as np
 
 import ilr_env
-from ilr_env.dataset import FORMAT_VERSION, DemoMeta, demo_arrays, labels_for, write_demo
+from ilr_env.dataset import FORMAT_VERSION, VIDEO_CRF, VIDEO_FPS, DemoMeta, demo_arrays, labels_for, write_demo
 from ilr_env.expert import ExpertConfig, PlanTooLongError, ScriptedExpert
 from ilr_env.intents import CUBE_NAMES, ZONE_NAMES, Intent
 from ilr_env.noise import NoiseConfig, NoisyExpert, sample_noise_plan
@@ -99,13 +102,14 @@ def intent_tag(intent: Intent) -> str:
 
 
 def record_demo(env, job: LayoutJob, layout, intent: Intent, index: int, ranges: StyleRanges,
-                noisy: bool = False) -> tuple[DemoMeta | None, dict | None, list[str]]:
+                noisy: bool = False) -> tuple[DemoMeta | None, dict | None, dict | None, list[str]]:
     """Records one demo; retries once with a new seed if the first try isn't usable.
 
     The demo seed sets the start pose, the style and (for noisy demos) the noise
     plan, so every demo is reproducible from its manifest entry. Returns
-    (meta, arrays, reasons): meta and arrays are None if both tries failed, and
-    reasons says why each failed try was rejected.
+    (meta, arrays, images, reasons): the first three are None if both tries
+    failed, and reasons says why each failed try was rejected. `images` is empty
+    when the env records state only.
     """
     check_split_intent(job.split, intent)
     reasons = []
@@ -147,8 +151,8 @@ def record_demo(env, job: LayoutJob, layout, intent: Intent, index: int, ranges:
             coherent=rollout.coherent,
             num_steps=rollout.num_steps,
         )
-        return meta, arrays, reasons
-    return None, None, reasons
+        return meta, arrays, rollout.images, reasons
+    return None, None, None, reasons
 
 
 def git_revision() -> str:
@@ -171,6 +175,7 @@ def main():
     parser.add_argument("--seed", type=int, default=0, help="base seed for layouts and styles")
     parser.add_argument("--max-steps", type=int, default=1500,
                         help="episode step limit (50 Hz); slow styles plus noise can pass 1000")
+    parser.add_argument("--no-images", action="store_true", help="record state only, without camera videos")
     parser.add_argument("--overwrite", action="store_true", help="replace an existing dataset of this name")
     args = parser.parse_args()
     # Demo seeds are layout_seed * 100 + index; keep clean, noisy and retry indices apart.
@@ -192,8 +197,13 @@ def main():
     ]
     total = len(jobs) * 2 * (args.clean + args.noisy)
     demo_kinds = [(i, False) for i in range(args.clean)] + [(NOISY_INDEX_START + i, True) for i in range(args.noisy)]
-    env = gym.make(ilr_env.ENV_ID, obs_mode="state", control_mode="pd_ee_pose", max_episode_steps=args.max_steps)
+    obs_mode = "state" if args.no_images else "rgb+state"
+    env = gym.make(ilr_env.ENV_ID, obs_mode=obs_mode, control_mode="pd_ee_pose", max_episode_steps=args.max_steps)
     base = env.unwrapped
+    cameras = {} if args.no_images else {
+        uid: {"width": cam.config.width, "height": cam.config.height, "fov": cam.config.fov}
+        for uid, cam in base.scene.sensors.items()
+    }
 
     counts = {"recorded": 0, "failed": 0, "steps": 0}
     failures, start = [], time.time()
@@ -205,7 +215,9 @@ def main():
         "mani_skill_version": mani_skill.__version__,
         "args": vars(args),
         "env": {
-            "env_id": ilr_env.ENV_ID, "obs_mode": "state", "control_mode": "pd_ee_pose",
+            "env_id": ilr_env.ENV_ID, "obs_mode": obs_mode, "control_mode": "pd_ee_pose",
+            "robot": base.robot_uids, "cameras": cameras,
+            "video": {"fps": VIDEO_FPS, "codec": "libx264", "pixel_format": "yuv444p", "crf": VIDEO_CRF},
             "control_freq": base.control_freq, "sim_freq": base.sim_freq,
             "robot_init_qpos_noise": base.robot_init_qpos_noise, "layout_config": asdict(base.layout_config),
         },
@@ -225,13 +237,13 @@ def main():
         layout = ilr_env.sample_layout(np.random.RandomState(job.layout_seed))
         for intent in job.intents:
             for index, noisy in demo_kinds:
-                meta, arrays, reasons = record_demo(env, job, layout, intent, index, ranges, noisy=noisy)
+                meta, arrays, images, reasons = record_demo(env, job, layout, intent, index, ranges, noisy=noisy)
                 if meta is None:
                     counts["failed"] += 1
                     failures.append({"layout_id": job.layout_id, "intent": intent.name, "index": index,
                                      "noisy": noisy, "reasons": reasons})
                     continue
-                write_demo(out, meta, arrays)
+                write_demo(out, meta, arrays, images)
                 counts["recorded"] += 1
                 counts["steps"] += meta.num_steps
                 done = counts["recorded"] + counts["failed"]

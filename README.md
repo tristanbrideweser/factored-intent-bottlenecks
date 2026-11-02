@@ -606,13 +606,19 @@ low-dimensional state observations, and demonstrations from a scripted waypoint
 expert with known intent labels and corruption injected at known rates.
 Everything runs in simulation, where the ground-truth intent is known.
 
-**Dataset requirement: overhead camera observations.** Every recorded step stores
-a 128×128 RGB image alongside the state vector (ManiSkill `obs_mode="rgb+state"`).
-The camera sits high on the far side of the table, about 37° above the surface,
-looking back toward the robot, so the arm reaches in from behind the objects
-instead of covering them as a straight-down view would. The main experiments still condition the policy on
-state, which keeps the causal test free of perception errors. The images allow a
-camera-based policy as a stretch experiment without regenerating any data.
+**Dataset requirement: camera observations.** Every recorded step stores three
+128×128 RGB images alongside the state vector (ManiSkill `obs_mode="rgb+state"`),
+saved as one MP4 per camera per demo:
+
+- **overhead:** high on the far side of the table, about 37° above the surface,
+  looking back toward the robot, so the arm reaches in from behind the objects
+  instead of covering them;
+- **top-down:** straight down over the workspace;
+- **wrist:** on the gripper (ManiSkill's `panda_wristcam` robot).
+
+The main experiments still condition the policy on state, which keeps the
+causal test free of perception errors. The images allow a camera-based policy as
+a stretch experiment without regenerating any data.
 
 ### 9.1 Comparators
 

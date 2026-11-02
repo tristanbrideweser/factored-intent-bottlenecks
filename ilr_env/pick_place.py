@@ -44,23 +44,28 @@ class PickPlace4x4Env(BaseEnv):
     **Observations:**
     - `obs_mode="state"`: flat 61-dim vector (robot qpos/qvel, TCP pose, 4 cube
       poses, 4 zone xy), the policy's primary input
-    - `obs_mode="rgb+state"`: the same vector under `obs["state"]` plus an
-      overhead RGB image under `obs["sensor_data"]["overhead"]["rgb"]` (and the
-      camera matrices under `obs["sensor_param"]`); the dataset records both
+    - `obs_mode="rgb+state"`: the same vector under `obs["state"]` plus three
+      128x128 RGB cameras under `obs["sensor_data"][<camera>]["rgb"]` (camera
+      matrices under `obs["sensor_param"]`); the dataset records all of them:
+        - "overhead": far side of the table, about 37 degrees up, looking back at the robot
+        - "top_down": straight down over the workspace (image up = away from the robot)
+        - "hand_camera": on the gripper (from the `panda_wristcam` robot)
 
     **Success Conditions:**
     - the intended cube's center lies inside the intended zone, resting on the
       table, static, and released by the gripper
     """
 
-    SUPPORTED_ROBOTS = ["panda"]
+    # "panda_wristcam" is the same Panda arm with a 128x128 camera on the gripper
+    # ("hand_camera"); it's the default so recorded data includes the wrist view.
+    SUPPORTED_ROBOTS = ["panda_wristcam", "panda"]
     SUPPORTED_REWARD_MODES = ("sparse", "none")
     agent: Panda
 
     def __init__(
         self,
         *args,
-        robot_uids="panda",
+        robot_uids="panda_wristcam",
         robot_init_qpos_noise=0.02,
         layout_config: LayoutConfig = LayoutConfig(),
         intent_split: Split = "train",
@@ -102,10 +107,14 @@ class PickPlace4x4Env(BaseEnv):
 
     @property
     def _default_sensor_configs(self):
-        # The dataset's camera observation, returned when obs_mode includes "rgb"
-        # (e.g. "rgb+state").
+        # The dataset's external cameras, returned when obs_mode includes "rgb"
+        # (e.g. "rgb+state"). The wrist camera comes from the robot (panda_wristcam)
+        # and is always 128x128.
         res = self.camera_resolution
-        return [CameraConfig("overhead", self._overhead_pose(), res, res, 0.85, 0.01, 100)]
+        return [
+            CameraConfig("overhead", self._overhead_pose(), res, res, 0.85, 0.01, 100),
+            CameraConfig("top_down", self._top_down_pose(), res, res, 0.62, 0.01, 100),
+        ]
 
     @property
     def _default_human_render_camera_configs(self):

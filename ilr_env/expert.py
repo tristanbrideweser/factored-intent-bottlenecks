@@ -97,6 +97,9 @@ class ExpertRollout:
     settle_timeouts: int  # segments whose settle hold ran out before reaching tolerance
     final_info: dict = field(default_factory=dict)  # env info at the last step, plain Python
     noise_events: list[dict] = field(default_factory=list)  # filled by noise.NoisyExpert
+    # Camera frames, one (T+1, H, W, 3) uint8 array per camera, aligned with `obs`.
+    # Empty unless the env was made with obs_mode="rgb+state".
+    images: dict[str, np.ndarray] = field(default_factory=dict)
 
     @property
     def num_steps(self) -> int:
@@ -327,17 +330,26 @@ class _Recorder:
         position, yaw = measure_tcp()
         self.tcp_pos: list[np.ndarray] = [position]
         self.tcp_yaw: list[float] = [yaw]
-        self.obs: list[np.ndarray] = [self._flat_obs(env.unwrapped.get_obs())]
+        self.obs: list[np.ndarray] = []
+        self.images: dict[str, list[np.ndarray]] = {}
+        self._keep_obs(env.unwrapped.get_obs())
         self.first_success_step: int | None = None
         self.truncated = False
         self.info: dict = {}
 
-    @staticmethod
-    def _flat_obs(obs) -> np.ndarray:
-        """The state vector of env 0. Needs obs_mode="state" (a flat tensor)."""
-        if not torch.is_tensor(obs):
-            raise ValueError("the expert records obs_mode='state' observations only")
-        return obs[0].cpu().numpy().astype(np.float32)
+    def _keep_obs(self, obs) -> None:
+        """Stores env 0's state vector and, in obs_mode="rgb+state", every camera's frame.
+
+        obs_mode="state" gives a flat tensor; "rgb+state" gives a dict with the
+        same vector under "state" and images under "sensor_data".
+        """
+        state = obs["state"] if isinstance(obs, dict) else obs
+        if not torch.is_tensor(state):
+            raise ValueError("the expert records obs_mode 'state' or 'rgb+state' only")
+        self.obs.append(state[0].cpu().numpy().astype(np.float32))
+        if isinstance(obs, dict):
+            for camera, data in obs.get("sensor_data", {}).items():
+                self.images.setdefault(camera, []).append(data["rgb"][0].cpu().numpy())
 
     def step(self, position: np.ndarray, yaw: float, gripper: float, phase: Phase) -> None:
         if self.truncated:
@@ -346,7 +358,7 @@ class _Recorder:
         obs, _, _, truncated, info = self.env.step(torch.from_numpy(action)[None])
         self.actions.append(action)
         self.phases.append(phase)
-        self.obs.append(self._flat_obs(obs))
+        self._keep_obs(obs)
         position, yaw = self.measure_tcp()
         self.tcp_pos.append(position)
         self.tcp_yaw.append(yaw)
@@ -370,4 +382,5 @@ class _Recorder:
             planned_steps=planned_steps,
             settle_timeouts=settle_timeouts,
             final_info=info,
+            images={camera: np.stack(frames) for camera, frames in self.images.items()},
         )

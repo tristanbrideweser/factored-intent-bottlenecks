@@ -223,17 +223,23 @@ def check_render():
     return f"wrote {out.relative_to(REPO)} {img.shape}"
 
 
-@check("overhead camera observations (rgb+state)")
+CAMERAS = ("overhead", "top_down", "hand_camera")  # what the dataset records
+
+
+@check("camera observations: overhead, top-down and wrist (rgb+state)")
 def check_camera_obs():
     import imageio.v3 as iio
+    import numpy as np
     import torch
 
     env = make_env(obs_mode="rgb+state")
     base = env.unwrapped
     obs, _ = env.reset(seed=0)
-    rgb = obs["sensor_data"]["overhead"]["rgb"]
-    res = base.camera_resolution
-    assert tuple(rgb.shape) == (1, res, res, 3) and rgb.dtype == torch.uint8, f"rgb {tuple(rgb.shape)} {rgb.dtype}"
+    assert set(obs["sensor_data"]) == set(CAMERAS), f"cameras {sorted(obs['sensor_data'])}, expected {sorted(CAMERAS)}"
+    for camera in CAMERAS:
+        rgb = obs["sensor_data"][camera]["rgb"]
+        assert tuple(rgb.shape) == (1, 128, 128, 3) and rgb.dtype == torch.uint8, f"{camera}: {tuple(rgb.shape)} {rgb.dtype}"
+        assert rgb.float().mean() > 5, f"{camera} image is black"
     assert tuple(obs["state"].shape) == (1, 61), f"state {tuple(obs['state'].shape)} should match obs_mode='state'"
     hold = torch.cat([base.agent.robot.get_qpos()[:, :7], torch.ones(1, 1)], dim=1)
     t, n = time.time(), 50
@@ -241,10 +247,10 @@ def check_camera_obs():
         obs, *_ = env.step(hold)
     fps = n / (time.time() - t)
     env.close()
-    out = REPO / "outputs" / "smoke_overhead_obs.png"
+    out = REPO / "outputs" / "smoke_camera_obs.png"
     out.parent.mkdir(exist_ok=True)
-    iio.imwrite(out, obs["sensor_data"]["overhead"]["rgb"][0].cpu().numpy())
-    return f"{res}x{res} RGB + state, {fps:.0f} steps/s with camera; wrote {out.relative_to(REPO)}"
+    iio.imwrite(out, np.concatenate([obs["sensor_data"][c]["rgb"][0].cpu().numpy() for c in CAMERAS], axis=1))
+    return f"{len(CAMERAS)} cameras at 128x128 + state, {fps:.0f} steps/s; wrote {out.relative_to(REPO)}"
 
 
 def main():
