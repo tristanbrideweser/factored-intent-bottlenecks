@@ -70,9 +70,9 @@ generated yet. Everything marked "implemented" exists and is tested; the rest is
   coherent (only the intended cube moved) and every waypoint ran.
 - **Result at the default style (max speed 0.25 m/s, accel 1.0 m/s^2, jerk
   10 m/s^3):** 320/320 usable over all 16 intents x 20 layouts (held-out intents
-  included), all coherent. Episode length 243-374 steps (mean 294, about 5.9 s);
-  the carry phase is 37-122 steps. 234 simulation steps/s on the lab workstation.
-  Reproduce with `python scripts/run_expert.py`.
+  included), all coherent, with the `panda_wristcam` robot. Episode length
+  259-380 steps (mean 312, about 6.2 s). 206 simulation steps/s on the lab
+  workstation (state only). Reproduce with `python scripts/run_expert.py`.
 - **Style (implemented, `ilr_env/style.py`):** each demo draws its own limits,
   log-uniform and independent: max speed 0.1-0.4 m/s, acceleration 0.5-2.0
   m/s^2, jerk 2-20 m/s^3. In a 200-demo check every clean demo was usable and
@@ -217,8 +217,8 @@ cameras, one frame per `obs` row (frame t is taken with `obs[t]`):
 
 Each camera is stored as `demos/<demo_id>.<camera>.mp4`: H.264, 50 fps, full
 colour resolution (yuv444p, so the small coloured cubes keep their colours),
-quality CRF 18. That is visually lossless and far smaller than raw frames
-(about 14.5 MB per camera per demo raw, 9.4 MB as compressed npz). Read frames
+quality CRF 18. That is visually lossless: about 0.19 MB per camera per demo,
+against 14.5 MB raw or 9.4 MB as compressed npz. Read frames
 with `load_video`. `collect.py --no-images` records state only. The main
 experiments still use state; the images allow a camera-based policy later
 without regenerating data. (R6.)
@@ -306,10 +306,9 @@ scores higher than a random clean one:
 
 **Pilot dataset for the midterm:** 100 train + 10 val + 20 test layouts x 2
 intents x (5 clean + 2 noisy) demos = 1,820 demos (1,300 clean, 520 noisy).
-State-only, that was about 115 MB and an hour on the lab workstation (a
-throwaway 56-demo batch took 99 s and passed every check); with three cameras
-recording is slower and the videos add to the size, to be re-measured on the
-first batch. Recording uses
+With all three cameras, a throwaway 56-demo batch took 246 s (about 4.4 s per
+demo) and 35 MB, and passed every check, so the pilot is roughly 2.2 hours and
+1.2 GB on the lab workstation (state only: about 1 hour and 115 MB). Recording uses
 `max_episode_steps=1500`, since slow styles plus noise can pass 1000 steps.
 The full dataset (~500 layouts) comes later.
 
