@@ -1,8 +1,9 @@
-# Demonstration data spec (draft for review)
+# Data collection and demonstration format
 
-**Status:** draft, 2026-11-01. The expert, style labels, recorder and noisy
-demos all work and are tested on throwaway batches. No dataset has been
-generated yet. Everything marked "implemented" exists and is tested; the rest is proposed.
+**Status:** settled, 2026-11-03. The pilot dataset `pilot_v3` (format v3,
+1,820 demos, state only) was recorded with this pipeline and the model was
+trained on it. The [decisions](#decisions-r1-r11) below record how each review
+item was settled.
 
 ## 1. Task and splits
 
@@ -345,35 +346,20 @@ hours and 1.2 GB; a throwaway 56-demo batch took 246 s and 35 MB). Recording use
 `max_episode_steps=1500`, since slow styles plus noise can pass 1000 steps.
 The full dataset (~500 layouts) comes later.
 
-## Review checklist
+## Decisions (R1-R11)
 
-Please reply with OK or a change for each item.
+Settled in the `architecture` branch implementation (Nov 3) and agreed by the team.
 
-- **R1. Policy output:** `[x, y, z, gripper_yaw, gripper]` in the base frame,
-  converted with `ee_pose_action`? Or the 7-number action directly, or another
-  rotation encoding?
-- **R2. Frames:** `obs` stays in the env's world frame, and base-frame copies
-  are derived by a shared function. Do you want to train on `obs`, on the
-  base-frame arrays, or both?
-- **R3. Speed and jerk labels:** one number per demo (95th percentile during
-  `carry`), plus the per-step series. Regression or classification into bins?
-  Per-demo or per-step targets? Is `carry` the right window, or the whole demo?
-  Since measured jerk tops out around 7 m/s^3, should the commanded jerk range
-  shrink from 2-20 to 2-10 m/s^3?
-- **R4. Counts:** up to 4 context demos + 1 target, same layout. Is "2 intents
-  x (5 clean + 1-2 noisy) per layout" enough for your sampler? What's the
-  longest T your loader must handle?
-- **R5. Source and destination labels:** indices 0-3 as in section 1. Is that
-  what your decoders use?
-- **R6. Observations:** decided: state only, no cameras recorded (section 4).
-- **R7. Anything else** your loader or losses need per demo or per step?
-- **R8. Style in context:** must the target copy its context's style? (If yes,
-  demos are recorded in style groups; see section 5.)
-- **R9. Noisy demos as targets:** can a noisy demo be a target? Both measured
-  style labels shift on noisy demos (section 5), so we recommend masking the
-  speed and jerk losses when `noisy = true`. OK?
-- **R10. Noise events:** is tagging noise events with the phase they happen in
-  OK, or do you want a separate per-step noise mask?
-- **R11. Intent pairs per layout:** is a mix of pairs that share the cube, share
-  the zone, or share neither what you want for conflicting demos? Do you need
-  more than one conflicting intent per layout?
+| Item | Decision |
+|---|---|
+| R1 Policy output | 16-step chunks of `[dx, dy, dz, yaw, gripper]` relative to the current TCP, 8 executed per replan, converted with `ee_pose_action` to `pd_ee_pose` |
+| R2 Frames | Robot-base frame features via `frames.obs_to_base`; `obs` stays world frame on disk |
+| R3 Speed and jerk labels | One per demo: 95th percentile during `carry`, regression on log, z-scored labels. Commanded jerk range kept at 2-20 m/s^3 |
+| R4 Counts | Context K = 4, same layout; 2 intents x (5 clean + 2 noisy) per layout. Longest demo in `pilot_v3`: 1,122 steps |
+| R5 Source and destination labels | Indices 0-3 as in section 1 |
+| R6 Observations | State only; cameras only with `collect.py --images` |
+| R7 Extra fields | Format v3 adds `source_pos` (T+1, 3) and `destination_pos` (T, 2) |
+| R8 Style in context | Not pursued for now: style is decoded, not imitated (demos keep independent styles) |
+| R9 Noisy demos | Never targets; speed and jerk losses masked on them (`style_mask`) |
+| R10 Noise events | Phase tags kept as recorded; events in `noise.events` |
+| R11 Intent pairs | Rotating share-cube / share-zone / share-neither pairs, one conflicting intent per layout |

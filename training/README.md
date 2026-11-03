@@ -2,7 +2,7 @@
 
 Trains the factored in-context imitation model from the [project README](../README.md)
 on state-only demos recorded in simulation. Run everything from the repo root, in the
-`ilr_project` conda environment (see [Setup](../README.md#setup)).
+`ilr_project` conda environment (see [Setup](../README.md#quick-start)).
 
 ## 1. Collect data
 
