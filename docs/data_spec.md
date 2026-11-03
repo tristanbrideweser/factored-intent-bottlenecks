@@ -16,14 +16,18 @@ generated yet. Everything marked "implemented" exists and is tested; the rest is
 - A **layout** is the positions of all 8 items plus each cube's yaw
   (`Layout.to_array()`: cube xy (8), cube yaw (4), zone xy (8), world frame).
   Each recorded layout comes from its own layout seed; all demos on that layout
-  pass it explicitly. To reproduce a demo exactly (checked bit-exact), make the
+  pass it explicitly. To reproduce a demo, make the
   env with `obs_mode="state", control_mode="pd_ee_pose",
   max_episode_steps=info["args"]["max_steps"]` (the registered default of 500
   would cut long demos short), call `env.reset(seed=meta.seed,
   options={"layout": Layout.from_array(meta.layout), "intent": meta.intent})`,
   then replay `action`. The demo seed also sets the arm's starting
   configuration (+/-0.02 rad joint noise), the demo's style and, for noisy
-  demos, the noise plan.
+  demos, the noise plan. Two `collect.py` runs with the same settings are
+  bit-identical, but the physics depends slightly on what ran earlier in the
+  process: in a resumed run, 5 of 23 re-recorded demos differed by up to 0.2 mm
+  (gripper) and 7 mm (cube), with the same length and result. Expect the same
+  from a replay in a new process.
 
 ## 2. Control and actions
 
@@ -59,6 +63,7 @@ generated yet. Everything marked "implemented" exists and is tested; the rest is
 | 5 | `lower` | down to 3 cm (about a 1 cm drop on release) |
 | 6 | `release` | gripper opens (10 steps), arm still |
 | 7 | `retreat` | back up to 12 cm |
+| 8 | `redirect` | redirect demos only: across to the new zone after the destination changed (section 5) |
 
 - Each moving segment is a straight line with a jerk-limited `ruckig` profile.
   The speed limit is the real TCP speed along the line, not a per-axis limit.
@@ -91,14 +96,21 @@ outputs/datasets/<name>/
   info.json            how it was generated: status, settings, env, seed scheme, counts, failures, git revision
   manifest.jsonl       one JSON line of metadata per demo
   demos/<demo_id>.npz  per-step arrays for one demo
-  demos/<demo_id>.<camera>.mp4  one video per camera (overhead, top_down, hand_camera)
+  demos/<demo_id>.<camera>.mp4  one video per camera, only with `collect.py --images`
 ```
 
 `info.json` says `"status": "complete"` only when collection finished; the
 validator rejects anything else. Each file is written to a temporary name and
 renamed, and the manifest line is written after them, so a crash never leaves a
-manifest entry without its files. This is format version 2 (version 1 had no
-videos).
+manifest entry without its files. An interrupted run continues with
+`collect.py --name <name> --resume` and the same settings: recorded demos are
+kept and only the missing ones are recorded. The result has the same demos,
+seeds and styles as an uninterrupted run and passes the same checks, but demos
+recorded after the restart aren't bit-identical to it (section 1). It refuses if
+the settings or the git revision changed. `--workers N` records with N
+simulators in parallel (one core and about 1 GB each); each writes its own
+manifest, merged in plan order at the end. This is format version 3 (version 2
+had no `source_pos` or `destination_pos`, version 1 no videos).
 
 Loading in training code:
 
@@ -140,7 +152,8 @@ index. Clean demos are numbered `00`, `01`, ...; noisy demos `n20`, `n21`, ....
 | `noise` | dict | `skill`, `plan` (everything decided up front) and `events` (type, phase, start/end step); empty for clean demos |
 | `success`, `coherent` | bool | from the env's `evaluate()` at the end (always true when written) |
 | `num_steps` | int | T |
-| `cameras` | list[str] | cameras recorded for this demo, one `demos/<demo_id>.<camera>.mp4` each; empty if recorded with `--no-images` |
+| `cameras` | list[str] | cameras recorded for this demo, one `demos/<demo_id>.<camera>.mp4` each; empty unless recorded with `--images` |
+| `redirect` | dict | redirect demos only: `start_destination`, `fraction`, `switch_step` (section 5); `intent`, `source` and `destination` are what the demo ended as. Empty otherwise. |
 
 **Per-step arrays (`.npz`)**
 
@@ -151,6 +164,8 @@ index. Clean demos are numbered `00`, `01`, ...; noisy demos `n20`, `n21`, ....
 | `tcp_pos`, `tcp_yaw` | (T+1, 3), (T+1,) | float32 | base | yes, `frames.obs_to_base(obs)` |
 | `cube_pos` | (T+1, 4, 3) | float32 | base | yes, `frames.obs_to_base(obs)` |
 | `zone_pos` | (1, 4, 2) | float32 | base | yes, `frames.obs_to_base(obs)` (zones never move) |
+| `source_pos` | (T+1, 3) | float32 | base | **no**: chosen by the label. The cube being moved, `cube_pos[:, source]`; the policy finds it from its latent instead |
+| `destination_pos` | (T, 2) | float32 | base | **no**: chosen by the label. Centre of the zone being headed for at each step; changes once in a redirect demo |
 | `gripper_width` | (T+1,) | float32 | | yes, `frames.obs_to_base(obs)` (finger joints) |
 | `tcp_speed`, `tcp_jerk` | (T+1,) | float32 | base | **no**: labels and diagnostics only |
 | `phase` | (T,) | int8 | | **no**: index from section 3, diagnostics only |
@@ -164,9 +179,12 @@ has its `.npz`; shapes, dtypes and finite values; held-out intents only in
 `test`; no layout in two splits (by seed or content); every layout has 2
 intents with the requested clean and noisy counts; every demo succeeded and only
 the intended cube moved; noisy demos log a skill and in-range events;
-base-frame arrays match `obs`; labels recompute from the stored arrays; and
-actions line up in time with the arm's motion (each demo's tracking delay
-matches the dataset's typical 4-5 steps).
+all demos of a layout start from the same cube and zone poses, so the scene
+can't reveal the intent; `source_pos` and `destination_pos` are the source
+cube and the zone being headed for; redirect demos change destination once, mid-carry,
+between training intents; base-frame arrays match `obs`; labels recompute from
+the stored arrays; and actions line up in time with the arm's motion (each
+demo's tracking delay matches the dataset's typical 4-5 steps).
 
 **Tested on throwaway batches** (4 layouts, 56 demos including 16 noisy): all
 recorded, 0 failures, all checks pass, about 62 KB per demo compressed. A copy
@@ -206,8 +224,9 @@ Validation (`python scripts/style_check.py`, 200 demos, figure in
 - Measured labels and commanded limits are different quantities, so both are
   stored. (R3.)
 
-**Camera images (implemented):** every demo records three 128 x 128 RGB
-cameras, one frame per `obs` row (frame t is taken with `obs[t]`):
+**Camera images (off by default):** the dataset is state only. With
+`collect.py --images`, every demo also records three 128 x 128 RGB cameras, one
+frame per `obs` row (frame t is taken with `obs[t]`):
 
 | Camera | Where | Field of view |
 |---|---|---|
@@ -219,9 +238,7 @@ Each camera is stored as `demos/<demo_id>.<camera>.mp4`: H.264, 50 fps, full
 colour resolution (yuv444p, so the small coloured cubes keep their colours),
 quality CRF 18. That is visually lossless: about 0.19 MB per camera per demo,
 against 14.5 MB raw or 9.4 MB as compressed npz. Read frames
-with `load_video`. `collect.py --no-images` records state only. The main
-experiments still use state; the images allow a camera-based policy later
-without regenerating data. (R6.)
+with `load_video`.
 
 ## 5. Demo types and how many (proposed)
 
@@ -233,6 +250,7 @@ The loader builds contexts. Recording only provides the demos.
 | conflicting | same | a different training intent | smooth | normal demo of another intent |
 | noisy | same | same | sloppy operator | `noisy = true` |
 | irrelevant | different | any | smooth | any demo from another layout |
+| redirect | same | changes mid-carry | smooth, stops at the turn | `redirect` set; separate dataset, fallback only |
 
 **Per layout (implemented in `collect.py`):** 2 intents, each with 5 clean
 demos (`--clean`), each in its own speed and jerk style; noisy demos are added in
@@ -304,11 +322,26 @@ scores higher than a random clean one:
   `noisy = true` (the flag is in the manifest), so noise isn't learned as a
   style. (R9.)
 
+**Redirect demos (implemented in `ilr_env/redirect.py`, fallback only):** data
+for the counterfactual retraining in the README's causal test. The arm carries
+the cube toward the intent's zone, comes to rest after 30-70% of the way, then
+carries it to another zone and places it there. Both the starting and the final
+intent are training intents, so these exist on train and val layouts only.
+Steps from `switch_step` on are tagged `redirect`, and
+`dataset.destination_per_step(meta)` gives the destination in force at each
+step; a per-step latent must use it rather than `meta.destination`.
+
+Record them as their own dataset (`collect.py --name <name>_redirect
+--test-layouts 0 --clean 0 --noisy 0 --redirect 2`, same `--seed` for the same
+layouts) and keep them out of the first model: the causal test asks whether a
+policy trained on straight carries follows the edit, and training on redirects
+first would answer a different question.
+
 **Pilot dataset for the midterm:** 100 train + 10 val + 20 test layouts x 2
-intents x (5 clean + 2 noisy) demos = 1,820 demos (1,300 clean, 520 noisy).
-With all three cameras, a throwaway 56-demo batch took 246 s (about 4.4 s per
-demo) and 35 MB, and passed every check, so the pilot is roughly 2.2 hours and
-1.2 GB on the lab workstation (state only: about 1 hour and 115 MB). Recording uses
+intents x (5 clean + 2 noisy) demos = 1,820 demos (1,300 clean, 520 noisy),
+about 1.3 hours and 130 MB on the lab workstation, from 181 steps/s measured at
+lowest priority beside a running training job (with `--images`, about 2.2
+hours and 1.2 GB; a throwaway 56-demo batch took 246 s and 35 MB). Recording uses
 `max_episode_steps=1500`, since slow styles plus noise can pass 1000 steps.
 The full dataset (~500 layouts) comes later.
 
@@ -332,9 +365,7 @@ Please reply with OK or a change for each item.
   longest T your loader must handle?
 - **R5. Source and destination labels:** indices 0-3 as in section 1. Is that
   what your decoders use?
-- **R6. Observations:** state (61 numbers) for the main experiments; all three
-  cameras are recorded too (section 4). Is state still the main policy input,
-  and do you need any other camera or resolution?
+- **R6. Observations:** decided: state only, no cameras recorded (section 4).
 - **R7. Anything else** your loader or losses need per demo or per step?
 - **R8. Style in context:** must the target copy its context's style? (If yes,
   demos are recorded in style groups; see section 5.)

@@ -1,0 +1,38 @@
+{
+  "positive control baseline": {
+    "rollouts": 60,
+    "redirected": 0.0,
+    "original_zone": 1.0,
+    "other_zone": 0.0,
+    "failed": 0.0,
+    "never_carried": 0.0,
+    "mean_steps": 238.55
+  },
+  "positive control held_out": {
+    "rollouts": 60,
+    "redirected": 1.0,
+    "original_zone": 0.0,
+    "other_zone": 0.0,
+    "failed": 0.0,
+    "never_carried": 0.0,
+    "mean_steps": 261.4166666666667
+  },
+  "positive control seen": {
+    "rollouts": 60,
+    "redirected": 1.0,
+    "original_zone": 0.0,
+    "other_zone": 0.0,
+    "failed": 0.0,
+    "never_carried": 0.0,
+    "mean_steps": 270.0833333333333
+  },
+  "negative control held_out": {
+    "rollouts": 60,
+    "redirected": 0.0,
+    "original_zone": 1.0,
+    "other_zone": 0.0,
+    "failed": 0.0,
+    "never_carried": 0.0,
+    "mean_steps": 238.58333333333334
+  }
+}

@@ -13,6 +13,10 @@ Checks (exits with code 1 if any fails):
   - only the intended cube moved; actions track where the arm actually went
   - every layout has 2 intents with the requested number of clean and noisy demos each
   - every demo succeeded and was coherent; noisy demos log their skill and events
+  - all demos of a layout start from the same cube and zone poses, so the scene
+    can't reveal the intent
+  - redirect demos change destination once, mid-carry, between training intents
+  - source_pos and destination_pos (format 3) are the source cube and the zone being headed for
   - base-frame arrays agree with the raw observation (frames.obs_to_base)
   - the stored speed/jerk labels can be recomputed from the stored per-step arrays
 """
@@ -25,10 +29,11 @@ from pathlib import Path
 import imageio.v2 as imageio
 import numpy as np
 
-from ilr_env.dataset import FORMAT_VERSION, STEP_ARRAYS, load_demo, load_manifest, video_path
+from ilr_env.dataset import FORMAT_VERSION, destination_per_step, load_demo, load_manifest, step_arrays, video_path
 from ilr_env.expert import Phase
-from ilr_env.frames import obs_to_base
+from ilr_env.frames import OBS_SLICES, obs_to_base
 from ilr_env.intents import Intent
+from ilr_env.intervention import LIFTED_HEIGHT
 from ilr_env.style import motion_labels
 
 PHASES = list(Phase)
@@ -39,6 +44,7 @@ ACTION_TRACKING_TOLERANCE = 0.08  # m: commanded TCP position vs. where the TCP 
 MAX_DELAY = 20  # steps searched when estimating the arm's tracking delay
 DELAY_TOLERANCE = 2  # steps: a demo's delay may differ this much from the dataset's typical delay
 VIDEO_FRAME_SHAPE = (128, 128, 3)
+ITEMS_START = OBS_SLICES["cube_pose"].start  # obs columns from here on are cube poses and zone centers
 
 
 def check_video(path: Path, expected_frames: int) -> str | None:
@@ -84,6 +90,24 @@ def expected_rows(rows: str, t: int) -> int:
     return {"T": t, "T+1": t + 1, "1": 1}[rows]
 
 
+def check_redirect(checks: Checks, meta, intent: Intent, arrays: dict[str, np.ndarray]) -> Intent:
+    """Checks one redirect demo and returns the intent it started as."""
+    start = Intent(meta.source, meta.redirect["start_destination"])
+    switch = meta.redirect["switch_step"]
+    checks.require(start != intent, f"{meta.demo_id}: destination never changed")
+    checks.require(meta.split != "test" and not start.held_out and not intent.held_out,
+                   f"{meta.demo_id}: redirect in {meta.split} from {start} to {intent}")
+    redirected = arrays["phase"] == PHASES.index(Phase.REDIRECT)
+    checks.require(0 < switch < meta.num_steps and redirected[switch] and not redirected[:switch].any(),
+                   f"{meta.demo_id}: switch_step {switch} is not where the redirect starts")
+    cube = arrays["cube_pos"][:, meta.source]
+    first_zone = arrays["zone_pos"][0, start.zone]
+    checks.require(cube[switch, 2] >= LIFTED_HEIGHT, f"{meta.demo_id}: cube not in the air at the switch")
+    checks.require(np.linalg.norm(cube[switch, :2] - first_zone) < np.linalg.norm(cube[0, :2] - first_zone),
+                   f"{meta.demo_id}: the carry never headed for {start.name} before the switch")
+    return start
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("dataset", type=Path)
@@ -94,7 +118,8 @@ def main():
     checks = Checks()
     checks.require(info.get("status") == "complete",
                    f"collection did not finish (status {info.get('status')!r}); the dataset may be partial")
-    checks.require(info["format_version"] == FORMAT_VERSION, f"format version {info['format_version']} != {FORMAT_VERSION}")
+    version = info["format_version"]
+    checks.require(version in (2, FORMAT_VERSION), f"format version {version}, expected 2 or {FORMAT_VERSION}")
     checks.require(len({m.demo_id for m in manifest}) == len(manifest), "duplicate demo ids")
 
     per_layout = defaultdict(Counter)
@@ -103,11 +128,12 @@ def main():
     frame_err, max_lag, max_other_move, steps = 0.0, 0.0, 0.0, []
     delays: dict[str, int] = {}  # demo_id -> arm tracking delay (steps)
     camera_sets: set[tuple[str, ...]] = set()  # every demo should list the same cameras
+    start_items: dict[str, np.ndarray] = {}  # layout_id -> cube poses and zone centers at t = 0
     for meta in manifest:
         arrays = load_demo(args.dataset, meta.demo_id)
         t = meta.num_steps
         steps.append(t)
-        for name, (rows, shape, dtype) in STEP_ARRAYS.items():
+        for name, (rows, shape, dtype) in step_arrays(version).items():
             a = arrays.get(name)
             checks.require(a is not None, f"{meta.demo_id}: missing {name}")
             if a is not None:
@@ -121,8 +147,20 @@ def main():
         checks.require(not (intent.held_out and meta.split != "test"), f"{meta.demo_id}: held-out intent in {meta.split}")
         checks.require((meta.source, meta.destination) == (intent.cube, intent.zone), f"{meta.demo_id}: source/destination wrong")
         checks.require(meta.success and meta.coherent, f"{meta.demo_id}: not successful and coherent")
-        per_layout[(meta.split, meta.layout_id)][(meta.intent, meta.noisy)] += 1
+        kind = "redirect" if meta.redirect else "noisy" if meta.noisy else "clean"
+        start = check_redirect(checks, meta, intent, arrays) if meta.redirect else intent
+        if version >= 3 and all(arrays.get(n) is not None for n in ("source_pos", "destination_pos", "cube_pos", "zone_pos")):
+            source = arrays["cube_pos"][:, meta.source]
+            heading = arrays["zone_pos"][0, destination_per_step(meta)]
+            checks.require(arrays["source_pos"].shape == source.shape and np.allclose(arrays["source_pos"], source),
+                           f"{meta.demo_id}: source_pos is not where the source cube is")
+            checks.require(arrays["destination_pos"].shape == heading.shape and np.allclose(arrays["destination_pos"], heading),
+                           f"{meta.demo_id}: destination_pos is not the zone the demo is heading for")
+        per_layout[(meta.split, meta.layout_id)][(start.name, kind)] += 1
         layouts_by_split[meta.split].add(tuple(np.round(meta.layout, 6)))
+        items = arrays["obs"][0, ITEMS_START:]
+        checks.require(np.allclose(items, start_items.setdefault(meta.layout_id, items), atol=1e-5),
+                       f"{meta.demo_id}: starts from other cube or zone poses than its layout; the scene may reveal the intent")
 
         cube_pos, tcp_pos, action = arrays.get("cube_pos"), arrays.get("tcp_pos"), arrays.get("action")
         if cube_pos is not None and cube_pos.shape[0] == t + 1:
@@ -163,14 +201,16 @@ def main():
     for demo_id, d in delays.items():
         checks.require(abs(d - typical_delay) <= DELAY_TOLERANCE,
                        f"{demo_id}: arm lags its actions by {d} steps vs typical {typical_delay}: actions misaligned in time?")
-    wanted = {False: info["args"]["clean"], True: info["args"].get("noisy", 0)}
+    wanted = {"clean": info["args"]["clean"], "noisy": info["args"].get("noisy", 0),
+              "redirect": info["args"].get("redirect", 0)}
     for (split, layout_id), counts in per_layout.items():
         intents = {intent for intent, _ in counts}
         checks.require(len(intents) == 2, f"{layout_id}: {len(intents)} intents, expected 2")
         for intent in intents:
-            for noisy, n_wanted in wanted.items():
-                n = counts[(intent, noisy)]
-                kind = "noisy" if noisy else "clean"
+            for kind, n_wanted in wanted.items():
+                if kind == "redirect" and split == "test":
+                    continue
+                n = counts[(intent, kind)]
                 checks.require(n >= n_wanted, f"{layout_id} {intent}: {n} {kind} demos, expected {n_wanted}")
         if split == "test":
             checks.require(any(Intent.parse(i).held_out for i in intents), f"{layout_id}: no held-out intent")
@@ -185,8 +225,10 @@ def main():
     size_mb = sum(f.stat().st_size for f in (args.dataset / "demos").glob("*.npz")) / 1e6
     print(f"dataset {args.dataset}  (format v{info['format_version']}, git {info['git_revision']})")
     n_noisy = sum(m.noisy for m in manifest)
+    n_redirect = sum(bool(m.redirect) for m in manifest)
     print(f"  demos: {len(manifest)} ({', '.join(f'{k} {v}' for k, v in sorted(by_split.items()))}; "
-          f"{n_noisy} noisy), layouts: {len(per_layout)}, failed while recording: {info.get('counts', {}).get('failed', 'unknown')}")
+          f"{n_noisy} noisy, {n_redirect} redirect), layouts: {len(per_layout)}, "
+          f"failed while recording: {info.get('counts', {}).get('failed', 'unknown')}")
     if n_noisy:
         kinds = Counter(e["type"] for m in manifest if m.noisy for e in m.noise.get("events", []))
         print(f"  noise events: {dict(sorted(kinds.items()))}")

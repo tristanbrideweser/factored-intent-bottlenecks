@@ -71,7 +71,7 @@ def save_videos(args, config: ExpertConfig, jobs, out_dir: Path) -> None:
         output_dir=str(out_dir / "videos"),
         save_trajectory=False,
         save_video=True,
-        info_on_video=True,
+        info_on_video=False,  # True crashes inside ManiSkill on numpy 2.5
         video_fps=base_env.unwrapped.control_freq,  # real time
     )
     for seed, intent in jobs[: args.video]:

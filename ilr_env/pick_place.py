@@ -46,7 +46,7 @@ class PickPlace4x4Env(BaseEnv):
       poses, 4 zone xy), the policy's primary input
     - `obs_mode="rgb+state"`: the same vector under `obs["state"]` plus three
       128x128 RGB cameras under `obs["sensor_data"][<camera>]["rgb"]` (camera
-      matrices under `obs["sensor_param"]`); the dataset records all of them:
+      matrices under `obs["sensor_param"]`); `collect.py --images` records them:
         - "overhead": far side of the table, about 37 degrees up, looking back at the robot
         - "top_down": straight down over the workspace (image up = away from the robot)
         - "hand_camera": on the gripper (from the `panda_wristcam` robot)
@@ -57,7 +57,7 @@ class PickPlace4x4Env(BaseEnv):
     """
 
     # "panda_wristcam" is the same Panda arm with a 128x128 camera on the gripper
-    # ("hand_camera"); it's the default so recorded data includes the wrist view.
+    # ("hand_camera"); it's the default so `collect.py --images` includes the wrist view.
     SUPPORTED_ROBOTS = ["panda_wristcam", "panda"]
     SUPPORTED_REWARD_MODES = ("sparse", "none")
     agent: Panda

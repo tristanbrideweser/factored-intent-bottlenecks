@@ -29,7 +29,7 @@ from .expert import PHASE_INDEX, ExpertRollout
 from .frames import obs_to_base
 from .style import measure_motion, motion_labels
 
-FORMAT_VERSION = 2  # 2: camera videos (manifest field `cameras`)
+FORMAT_VERSION = 3  # 2: camera videos (manifest field `cameras`); 3: source_pos, destination_pos
 
 # Camera videos: H.264 at the control rate. yuv444p keeps full colour resolution,
 # which matters for telling the small coloured cubes apart at 128x128.
@@ -49,7 +49,15 @@ STEP_ARRAYS = {
     "gripper_width": ("T+1", (), np.float32),  # m
     "cube_pos": ("T+1", (4, 3), np.float32),  # base frame, m
     "zone_pos": ("1", (4, 2), np.float32),  # base frame, m (zones never move)
+    "source_pos": ("T+1", (3,), np.float32),  # base frame, m: the cube being moved, cube_pos[:, source]
+    "destination_pos": ("T", (2,), np.float32),  # base frame, m: centre of the zone being headed for
 }
+ADDED_IN = {"source_pos": 3, "destination_pos": 3}  # format version that introduced an array
+
+
+def step_arrays(version: int) -> dict[str, tuple]:
+    """The STEP_ARRAYS a dataset of this format version has."""
+    return {name: spec for name, spec in STEP_ARRAYS.items() if ADDED_IN.get(name, 1) <= version}
 
 
 @dataclass
@@ -75,10 +83,21 @@ class DemoMeta:
     coherent: bool = True
     num_steps: int = 0
     cameras: list[str] = field(default_factory=list)  # one demos/<demo_id>.<camera>.mp4 each
+    redirect: dict[str, Any] = field(default_factory=dict)  # redirect demos only; see destination_per_step
 
 
-def demo_arrays(rollout: ExpertRollout, dt: float) -> dict[str, np.ndarray]:
-    """All per-step arrays for one rollout, in the STEP_ARRAYS format."""
+def destination_per_step(meta: DemoMeta) -> np.ndarray:
+    """The destination in force at each of the T steps. `meta.destination` is where the
+    cube ended up; a redirect demo was heading elsewhere until `switch_step`."""
+    destination = np.full(meta.num_steps, meta.destination)
+    if meta.redirect:
+        destination[: meta.redirect["switch_step"]] = meta.redirect["start_destination"]
+    return destination
+
+
+def demo_arrays(rollout: ExpertRollout, dt: float, source: int, destinations: np.ndarray) -> dict[str, np.ndarray]:
+    """All per-step arrays for one rollout, in the STEP_ARRAYS format. `destinations` is
+    the zone being headed for at each of the T steps; it changes once in a redirect demo."""
     base = obs_to_base(rollout.obs)
     speed, jerk = measure_motion(rollout.tcp_pos, dt)
     return {
@@ -92,6 +111,8 @@ def demo_arrays(rollout: ExpertRollout, dt: float) -> dict[str, np.ndarray]:
         "gripper_width": base.gripper_width.astype(np.float32),
         "cube_pos": base.cube_pos.astype(np.float32),
         "zone_pos": base.zone_pos[:1].astype(np.float32),
+        "source_pos": base.cube_pos[:, source].astype(np.float32),
+        "destination_pos": base.zone_pos[0, destinations].astype(np.float32),
     }
 
 
@@ -114,12 +135,13 @@ def write_video(path: Path, frames: np.ndarray) -> None:
 
 
 def write_demo(dataset_dir: Path, meta: DemoMeta, arrays: dict[str, np.ndarray],
-               images: dict[str, np.ndarray] | None = None) -> None:
+               images: dict[str, np.ndarray] | None = None, manifest: str = "manifest.jsonl") -> None:
     """Saves one demo's arrays and camera videos, then appends its metadata line.
 
     Crash-safe ordering: each file is written to a temporary name and renamed
     into place, and only then is the manifest line written and flushed to disk.
     So a manifest entry never points at a missing or half-written file.
+    Parallel recording gives each worker its own `manifest` file, merged at the end.
     """
     demos = Path(dataset_dir) / "demos"
     demos.mkdir(parents=True, exist_ok=True)
@@ -131,7 +153,7 @@ def write_demo(dataset_dir: Path, meta: DemoMeta, arrays: dict[str, np.ndarray],
     with open(partial, "wb") as f:
         np.savez_compressed(f, **arrays)
     os.replace(partial, final)
-    with open(Path(dataset_dir) / "manifest.jsonl", "a") as f:
+    with open(Path(dataset_dir) / manifest, "a") as f:
         f.write(json.dumps(meta.__dict__) + "\n")
         f.flush()
         os.fsync(f.fileno())

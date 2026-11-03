@@ -1,0 +1,73 @@
+# Training
+
+Trains the factored in-context imitation model from the [project README](../README.md)
+on state-only demos recorded in simulation. Run everything from the repo root, in the
+`ilr_project` conda environment (see [Setup](../README.md#setup)).
+
+## 1. Collect data
+
+```bash
+python scripts/collect.py --name pilot_v3 --workers 6
+python scripts/check_dataset.py outputs/datasets/pilot_v3
+```
+
+This records 1,820 demos on 130 random layouts, in about 25 minutes with 6 workers.
+Add `--resume` to continue an interrupted run.
+
+## 2. Train
+
+```bash
+python -m training.train --data outputs/datasets/pilot_v3 --name chunk
+```
+
+Writes `best.pt`, `last.pt` and `metrics.jsonl` to `outputs/training/chunk/`. The
+default run (20,000 steps) takes about 17 minutes on a laptop RTX 4060. Add `--resume`
+to continue a run, or `--device cpu` to train without a GPU.
+
+## 3. Evaluate
+
+```bash
+python -m training.evaluate outputs/training/chunk/best.pt --data outputs/datasets/pilot_v3
+```
+
+Runs the model on the test layouts it never saw: success with clean and corrupted
+contexts, and the causal test, which overwrites the destination mid-carry. Results go to
+`outputs/training/chunk/evaluation.json`. Add `--layouts 4` for a quick check.
+
+## 4. Record runs
+
+```bash
+# The first success (or --outcome failure) with one corrupted demo in the context
+python -m training.record_example outputs/training/chunk/best.pt --data outputs/datasets/pilot_v3 --kind conflicting
+
+# A hand-built context: 2 clean demos, 1 odd path, 1 corrupted, then the model
+python -m training.custom_context outputs/training/chunk/best.pt --scenes per-demo --trust-other-scenes
+```
+
+The videos show each demo's trust and the model's stated reason. They're saved next to
+the checkpoint.
+
+## What's in here
+
+| File | Contents |
+|---|---|
+| `data.py` | Turns demos into features and builds training contexts with bad demos mixed in |
+| `model.py` | Encoder, four decoders, trust, and the policy |
+| `losses.py` | Imitation, intent, style and trust losses |
+| `metrics.py` | Measures how well trust rejects bad demos |
+| `train.py` | Training loop with validation and checkpoints |
+| `evaluate.py` | Simulator evaluation and the causal test |
+| `record_example.py` | Video of a success or failure with a corrupted context |
+| `custom_context.py` | Video of a hand-built context and the model's rollout |
+
+## How the model works
+
+- **Encoder.** Reads each demo on its own and writes four named latent blocks:
+  `source` (which cube), `destination` (which zone), `speed` and `jerk`. Each block has
+  its own decoder.
+- **Trust.** Each demo is trusted per factor: `agreement × confidence × same scene`.
+  A demo that disagrees on the zone loses trust on the zone only.
+- **Training.** Up to half of every training context is replaced with conflicting,
+  irrelevant or noisy demos, so the model learns to reject them.
+- **Policy.** Looks up the current coordinates of the cube and zone the latent names,
+  predicts the next 16 actions, runs 8, and repeats.

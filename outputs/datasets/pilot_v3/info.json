@@ -1,0 +1,142 @@
+{
+  "format_version": 3,
+  "status": "complete",
+  "created": "2026-11-03T00:11:23",
+  "git_revision": "92401b2+uncommitted",
+  "mani_skill_version": "3.0.1",
+  "args": {
+    "name": "pilot_v3",
+    "train_layouts": 100,
+    "val_layouts": 10,
+    "test_layouts": 20,
+    "clean": 5,
+    "noisy": 2,
+    "redirect": 0,
+    "seed": 0,
+    "max_steps": 1500,
+    "images": false,
+    "overwrite": false,
+    "resume": false,
+    "workers": 6
+  },
+  "env": {
+    "env_id": "PickPlace4x4-v1",
+    "obs_mode": "state",
+    "control_mode": "pd_ee_pose",
+    "robot": "panda_wristcam",
+    "cameras": {},
+    "video": {
+      "fps": 50,
+      "codec": "libx264",
+      "pixel_format": "yuv444p",
+      "crf": 18
+    },
+    "control_freq": 50,
+    "sim_freq": 200,
+    "robot_init_qpos_noise": 0.02,
+    "layout_config": {
+      "x_range": [
+        -0.2,
+        0.12
+      ],
+      "y_range": [
+        -0.25,
+        0.25
+      ],
+      "robot_base_xy": [
+        -0.615,
+        0.0
+      ],
+      "reach_range": [
+        0.4,
+        0.74
+      ],
+      "cube_half_size": 0.02,
+      "zone_half_size": 0.04,
+      "min_zone_zone": 0.125,
+      "min_zone_cube": 0.095,
+      "min_cube_cube": 0.09,
+      "max_tries_per_item": 200,
+      "max_restarts": 100
+    }
+  },
+  "seed_scheme": {
+    "layout_seed": "seed + split_offset + layout index",
+    "split_offset": {
+      "train": 0,
+      "val": 1000000,
+      "test": 2000000
+    },
+    "demo_seed": "layout_seed * 100 + index",
+    "clean_index": "0, 1, ...",
+    "noisy_index": "20, 21, ...",
+    "redirect_index": "40, 41, ...",
+    "retry": "index + 50"
+  },
+  "style_ranges": {
+    "speed": [
+      0.1,
+      0.4
+    ],
+    "accel": [
+      0.5,
+      2.0
+    ],
+    "jerk": [
+      2.0,
+      20.0
+    ]
+  },
+  "noise_config": {
+    "skill_range": [
+      0.3,
+      1.0
+    ],
+    "drift_amplitude": 0.012,
+    "drift_frequencies": [
+      0.3,
+      1.0
+    ],
+    "overshoot_distance": 0.04,
+    "pause_seconds": [
+      0.4,
+      1.5
+    ],
+    "missed_grasp_offset": [
+      0.036,
+      0.045
+    ],
+    "fiddle_moves": [
+      2,
+      4
+    ],
+    "fiddle_distance": 0.015,
+    "detour_offset": 0.1
+  },
+  "expert_config": {
+    "limits": {
+      "max_speed": 0.25,
+      "max_accel": 1.0,
+      "max_jerk": 10.0,
+      "max_yaw_rate": 1.5,
+      "max_yaw_accel": 6.0,
+      "max_yaw_jerk": 60.0
+    },
+    "hover_height": 0.12,
+    "grasp_depth_below_center": 0.0,
+    "release_above_table": 0.03,
+    "close_steps": 15,
+    "open_steps": 10,
+    "settle_tolerance": 0.004,
+    "max_settle_steps": 25
+  },
+  "counts": {
+    "recorded": 1820,
+    "failed": 0,
+    "steps": 845958,
+    "planned": 1820,
+    "layouts": 130
+  },
+  "failures": [],
+  "wall_time_s": 1373.5882329940796
+}

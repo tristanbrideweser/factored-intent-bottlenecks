@@ -1,0 +1,52 @@
+{
+  "checkpoint": "outputs/training/chunk/best.pt",
+  "layout": "pilot_v3/test-0005",
+  "intent": "yellow->green",
+  "pair": "held_out",
+  "seed": 4003005,
+  "outcome": "failed: yellow ended on no zone, not released or not settled, after 1200 steps",
+  "context": [
+    {
+      "kind": "clean",
+      "intent": "yellow->green",
+      "demo_id": "test-0005-yellow-green-04",
+      "trust": {
+        "source": 0.9878028035163879,
+        "destination": 0.9873074889183044
+      }
+    },
+    {
+      "kind": "clean",
+      "intent": "yellow->green",
+      "demo_id": "test-0005-yellow-green-02",
+      "trust": {
+        "source": 0.9878018498420715,
+        "destination": 0.9838612675666809
+      }
+    },
+    {
+      "kind": "clean",
+      "intent": "yellow->green",
+      "demo_id": "test-0005-yellow-green-01",
+      "trust": {
+        "source": 0.9878018498420715,
+        "destination": 0.9877303242683411
+      }
+    },
+    {
+      "kind": "conflicting",
+      "intent": "red->black",
+      "demo_id": "test-0005-red-black-04",
+      "trust": {
+        "source": 0.012195119634270668,
+        "destination": 0.012266138568520546
+      }
+    }
+  ],
+  "stated_reasons": [
+    "demo 1: trusted",
+    "demo 2: trusted",
+    "demo 3: trusted",
+    "demo 4: ignored its source: it says red, the others say yellow; ignored its destination: it says black, the others say green"
+  ]
+}

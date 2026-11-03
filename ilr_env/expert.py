@@ -35,7 +35,7 @@ GRIPPER_CLOSED = -1.0
 
 
 class Phase(str, Enum):
-    """Phase of each control step. The recorded index is the order below (0-7)."""
+    """Phase of each control step. The recorded index is the order below (0-8)."""
 
     APPROACH = "approach"  # from the start pose to above the cube
     DESCEND = "descend"  # down to the grasp height
@@ -45,6 +45,7 @@ class Phase(str, Enum):
     LOWER = "lower"  # down to the release height
     RELEASE = "release"  # gripper opening, arm still
     RETREAT = "retreat"  # back up, clear of the cube
+    REDIRECT = "redirect"  # across to a new zone after the destination changed (redirect.py)
 
 
 PHASE_INDEX = {phase: i for i, phase in enumerate(Phase)}

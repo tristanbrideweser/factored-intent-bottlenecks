@@ -606,19 +606,12 @@ low-dimensional state observations, and demonstrations from a scripted waypoint
 expert with known intent labels and corruption injected at known rates.
 Everything runs in simulation, where the ground-truth intent is known.
 
-**Dataset requirement: camera observations.** Every recorded step stores three
-128×128 RGB images alongside the state vector (ManiSkill `obs_mode="rgb+state"`),
-saved as one MP4 per camera per demo:
-
-- **overhead:** high on the far side of the table, about 37° above the surface,
-  looking back toward the robot, so the arm reaches in from behind the objects
-  instead of covering them;
-- **top-down:** straight down over the workspace;
-- **wrist:** on the gripper (ManiSkill's `panda_wristcam` robot).
-
-The main experiments still condition the policy on state, which keeps the
-causal test free of perception errors. The images allow a camera-based policy as
-a stretch experiment without regenerating any data.
+**Dataset: state only, no camera images.** The policy is given the actual poses
+of the gripper, all four cubes and all four target zones directly, which keeps
+the causal test free of perception errors. It sees every zone, never which one
+is intended, so the intent can only come from the latent. `scripts/collect.py
+--images` can still record camera videos if a camera-based policy is tried as a
+stretch experiment.
 
 ### 9.1 Comparators
 
@@ -777,10 +770,31 @@ The proposal leaves these open. They are worth settling before implementation:
 
 ---
 
+## Setup
+
+Needs Linux x86-64 and conda. From the repo root:
+
+```bash
+conda env create -f environment.yml
+conda activate ilr_project
+```
+
+The simulator needs a Vulkan driver even in state-only mode, and it crashes if
+`CUDA_VISIBLE_DEVICES` is empty and no CPU driver is selected. On a machine
+without an NVIDIA GPU, or to keep the simulator off a busy GPU, install Mesa's
+CPU driver (`libvulkan1` and `mesa-vulkan-drivers` on Ubuntu) and run:
+
+```bash
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+export CUDA_VISIBLE_DEVICES=
+```
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
+| [`environment.yml`](environment.yml) | Exact conda environment (see [Setup](#setup)) |
+| [`training/`](training/) | Training pipeline: the model, rejection training and evaluation |
 | [`paper/abstract/export/project_abstract.md`](paper/abstract/export/project_abstract.md) | The proposal in Markdown |
 | [`paper/abstract/export/cs593irl_project_abstract.pdf`](paper/abstract/export/cs593irl_project_abstract.pdf) | The submitted extended abstract (PDF) |
 | [`paper/abstract/ReadingReport_Template.tex`](paper/abstract/ReadingReport_Template.tex) | LaTeX source of the abstract (IEEEtran), with [`Reference.bib`](paper/abstract/Reference.bib) |
