@@ -1,0 +1,507 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Midterm Report -- CS 59300ILR (Imitation Learning) Project
+% Required sections: Research Question, Related Work, Method,
+% Preliminary Results, Remaining Plan. Length: 4-6 pages.
+%
+% Build: tectonic midterm_report.tex   (or pdflatex + bibtex)
+% Red [TODO] markers are method sections still to be written.
+% Closed-loop evaluation and results are deferred to the final report.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[letterpaper, 10pt, journal, twoside]{IEEEtran}
+
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+
+\setlist[itemize]{leftmargin=*, itemsep=1pt, topsep=2pt}
+\setlist[enumerate]{leftmargin=*, itemsep=1pt, topsep=2pt}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{Factored Intent Bottlenecks for In-Context Imitation Learning:\\ Midterm Report}
+
+\author{Tristan Brideweser, Ayush Kumar, Shrikrishna Rajule, Jack White
+\thanks{CS 59300ILR --- Purdue University}
+}
+
+\begin{document}
+
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+In-context imitation learning (ICIL) conditions a robot policy on a few
+demonstrations at test time, with no parameter updates, and assumes those
+demonstrations are all correct. We study what happens when they are not:
+some show the wrong task, come from a different scene, or are executed
+sloppily. Our model encodes each demonstration separately into a short
+``note'' with named slots (which cube, which zone, speed, smoothness),
+compares the notes slot by slot to decide how much to trust each
+demonstration on each slot, and conditions a transformer policy on the
+trusted combination. On a simulated Franka pick-and-place task with 16
+intents, of which 4 are held out of training, the full pipeline runs end
+to end. This report covers the method through the loss and the training
+curve (Fig.~\ref{fig:curve}). Closed-loop evaluation is left for the
+final report.
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Research Question}
+
+\emph{In in-context imitation learning with a context that may contain
+conflicting, irrelevant, or poorly executed demonstrations, does encoding
+each demonstration into named, factored intent latents and trusting it per
+factor improve robustness over (i) pooling the context and (ii) trusting
+each demonstration with a single scalar, and is the policy's behaviour
+causally controlled by those latents on intent combinations never seen in
+training?}
+
+\begin{itemize}
+  \item \textbf{RQ1 (robustness).} Task success and trajectory coherence
+  as the fraction of bad demonstrations grows, against a flat ICIL
+  baseline and two oracles.
+  \item \textbf{RQ2 (structure).} Per-factor trust against a single
+  scalar trust per demonstration trained with the \emph{same} labels. This
+  is the direct test of our hypothesis. We expect the gap to be largest
+  when a conflicting demonstration is right on one factor (it moves the
+  right cube) and wrong on the other (it goes to the wrong zone).
+  \item \textbf{RQ3 (causality).} Whether editing the latent mid-rollout
+  redirects the robot on held-out intents, both with and without the
+  coordinate look-up described in Section~\ref{sec:shortcut}.
+\end{itemize}
+
+\textbf{Changes since Project Abstract }
+\begin{itemize}
+  \item \emph{Narrower headline.} The abstract asked whether a policy
+  \emph{can} infer a nameable intent per demonstration. Here it can:
+  decoding reaches 100\% within 1{,}000 steps.
+  The question now targets what is open:
+  whether per-factor structure helps, and whether the latent is used.
+  \item \emph{Explicit baseline.} The abstract's hypothesis compared
+  against ``methods inferring an unstructured quality score'' but planned
+  no such baseline. RQ2 adds one.
+  \item \emph{Larger intent space.} We moved from two binary factors (4
+  intents) to 4 cubes $\times$ 4 zones (16 intents), with the 4 diagonal
+  pairs held out. With 4 intents, a compositional test trains on 3 and
+  tests on 1, which is too thin.
+  \item \emph{Trust is partly learned.} Trust is no longer a fixed
+  rule. Its confidence and relevance terms are trained with corruption
+  labels (Section~\ref{sec:training}).
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Related Work}
+
+\subsection{In-context and one-shot imitation}
+\begin{itemize}
+  \item \textbf{One-shot imitation}~\cite{duan2017oneshot,finn2017oneshot}
+  conditions a policy on a single demonstration of a new task.
+  \emph{Gap:} it assumes one clean demonstration. There is no notion of
+  several demonstrations disagreeing.
+  \item \textbf{TecNets}~\cite{james2018tecnets} embed each demonstration
+  separately and take the normalized \emph{mean} of the embeddings as the
+  task embedding. This is our closest structural relative.
+  \emph{Gap:} the mean is unweighted and its dimensions have no meaning,
+  so one conflicting demonstration pulls the embedding toward a point
+  between two tasks. \emph{Ours:} we keep per-demonstration encoding but
+  replace the mean with per-factor trust over named dimensions.
+  \item \textbf{ICRT}~\cite{fu2025icrt} treats ICIL as next-token
+  prediction over concatenated prompt trajectories with a causal
+  transformer. \emph{Gap:} it assumes a coherent prompt, and any
+  filtering happens implicitly inside attention, with nowhere to represent
+  ``demonstration 3 disagrees on the zone.'' \emph{Ours:} explicit
+  per-factor rejection before conditioning. ICRT is the template for our
+  flat baseline.
+  \item \textbf{Instant Policy}~\cite{vosylius2025instant} performs ICIL
+  by graph diffusion over demonstrations and the current observation.
+  \emph{Gap:} the same clean-context assumption.
+  \item \textbf{Robust Instant Policy (RIP)}~\cite{oh2025rip} samples
+  several candidate trajectories and aggregates them with a Student's-$t$
+  regression model to suppress outliers. \emph{Gap:} it is robust on the
+  \emph{output} side, to the model's own bad samples. It does not judge
+  the \emph{input} demonstrations and cannot say why a candidate was
+  discarded. \emph{Ours:} we filter inputs and name the factor
+  responsible.
+\end{itemize}
+
+\subsection{Inferring latent intent or modes}
+\begin{itemize}
+  \item \textbf{InfoGAIL}~\cite{li2017infogail} learns latent codes that
+  separate demonstration modes without labels, and
+  \textbf{PEMIRL}~\cite{yu2019pemirl} meta-learns a probabilistic context
+  variable that infers task intent from one demonstration. \emph{Gap:}
+  the latent is a single unnamed vector. Nobody checks whether the policy
+  uses it causally, and the demonstration set is assumed coherent.
+  \emph{Ours:} factored discrete latents with one decoder per factor, and
+  disagreement across demonstrations as an explicit signal.
+  \item \textbf{Disentanglement needs supervision.} Locatello et
+  al.~\cite{locatello2019challenging} show that unsupervised
+  disentanglement is not identifiable without inductive biases or labels.
+  This is why we name each latent dimension with a supervised decoder
+  instead of hoping meaningful axes emerge.
+  \item \textbf{Multimodal behaviour cloning}, such as
+  BeT~\cite{shafiullah2022bet} and Diffusion
+  Policy~\cite{chi2023diffusion}, avoids averaging between modes in the
+  action distribution. \emph{Gap:} given a contradictory context such a
+  policy may commit to one mode, but it cannot report that the context
+  was contradictory or which demonstration caused it. This motivates our
+  \emph{coherence} metric.
+\end{itemize}
+
+\subsection{Learning from imperfect demonstrations}
+\begin{itemize}
+  \item 2IWIL/IC-GAIL~\cite{wu2019imperfect},
+  CAIL~\cite{zhang2021cail}, ILEED~\cite{beliaev2022ileed}, and
+  BC from noisy demonstrations~\cite{sasaki2021noisy} weight
+  demonstrations or demonstrators by a learned confidence or expertise.
+  Recent data-curation methods for robot policies, DemInf~\cite{hejna2025deminf}
+  and CUPID~\cite{agia2025cupid}, score demonstrations by mutual
+  information or by influence on policy performance.
+  \item \emph{Shared gap:} all of these act \emph{offline on the training
+  set}, through gradient updates or dataset reweighting, and they produce
+  a \emph{scalar} quality per demonstration. None of them filters an unseen
+  context at test time, and none can say \emph{on which factor} a
+  demonstration is wrong. \emph{Ours:} trust is computed in one forward
+  pass on an unseen context, per factor. RQ2 tests whether the per-factor
+  structure matters.
+\end{itemize}
+
+\subsection{Concepts, probes and interventions}
+\begin{itemize}
+  \item \textbf{Concept bottleneck models}~\cite{koh2020cbm} first
+  predict human-named attributes (``concepts'') and then predict the
+  output only from those attributes, so a person can correct a concept at
+  test time. Follow-up work~\cite{margeloiu2021cbm,mahinpei2021pitfalls}
+  shows that the predicted concepts often carry extra hidden information
+  beyond their names. The model can then use that hidden information
+  instead of the named value. This is called \emph{leakage}, and it means
+  accurate concepts do not prove the model relies on them.
+  \item \textbf{Probing critiques.} Control tasks~\cite{hewitt2019control}
+  and amnesic probing~\cite{elazar2021amnesic} show that being able to
+  \emph{read} information from a representation does not mean the model
+  \emph{uses} it.
+  \item \textbf{Interventions.} Causal abstraction~\cite{geiger2021causal}
+  sets an internal representation to a different value and checks that the
+  output changes as predicted. Our mid-rollout edit applies this idea to a
+  closed-loop robot policy. \emph{Gap:} this line of work studies static
+  classifiers in vision and language, not policies whose edit must
+  redirect a physical trajectory while it is under way.
+\end{itemize}
+
+\textbf{What would be new.} Prior ICIL methods assume a clean context or
+filter only their own outputs. Robust-IL methods filter offline with a
+scalar score. Concept models test interventions on static classifiers. If
+we succeed, we will show an ICIL policy that rejects bad demonstrations
+at test time \emph{per named factor}, that beats scalar trust trained
+with the same labels, and whose latent is shown by mid-rollout
+intervention to control behaviour on held-out intent combinations.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Method}
+
+\subsection{Problem formulation}
+\begin{itemize}
+  \item At test time the policy receives a context
+  $C=\{D_1,\dots,D_K\}$ of $K=4$ state--action demonstrations recorded on
+  the \emph{same table layout} as the current episode, plus the live
+  observation $o_t$. It outputs actions $a_t$. There are no gradient
+  steps and no task label.
+  \item \textbf{Task:} a Franka Panda picks one of 4 cubes (red, yellow,
+  magenta, white) and places it on one of 4 flat zones (blue, green,
+  black, cyan). That gives 16 intents, written ``cube$\to$zone''. Every
+  layout admits all 16, so the scene never reveals the intent.
+  \item \textbf{Bad demonstrations}, at most $\lfloor K/2\rfloor$ per
+  context, with the intended intent always in the majority:
+  \emph{conflicting} (same layout, a different intent),
+  \emph{irrelevant} (a different layout), and \emph{noisy} (the right
+  intent, executed sloppily).
+  \item \textbf{Held-out intents:} red$\to$blue, yellow$\to$green,
+  magenta$\to$black and white$\to$cyan never appear in training, not even
+  as conflicting demonstrations. Test layouts pair one held-out intent
+  with one training intent.
+\end{itemize}
+
+\subsection{Environment and demonstrations}
+\begin{itemize}
+  \item ManiSkill3~\cite{tao2025maniskill3}, a custom pick-and-place
+  environment, 200\,Hz physics, 50\,Hz control, end-effector pose
+  controller. The policy outputs
+  $[x,y,z,\text{yaw},\text{gripper}]$ in the robot-base frame.
+  \item \textbf{State observations only} (joints, gripper pose, all 4
+  cube poses and all 4 zone centres), so the causal test is free of
+  perception errors.
+  \item \textbf{Scripted expert:} 8 phases (approach, descend, grasp,
+  lift, carry, lower, release, retreat). Each move is a straight line with
+  a jerk-limited profile~\cite{berscheid2021ruckig}. 320/320 demonstrations
+  over 16 intents $\times$ 20 layouts succeeded.
+  \item \textbf{Style:} each demonstration draws its own speed,
+  acceleration and jerk limits. Measured speed and jerk labels track the
+  commanded limits (Spearman 0.97 and 0.82).
+  \item \textbf{Noisy demonstrations} imitate a sloppy human operator:
+  drift, overshoot, pauses, a missed grasp followed by a retry, fiddling
+  above the zone, and detours. Each still completes the task. Compared
+  with a clean demonstration of the same style, noise is detectable from
+  path length (AUC 1.00) and duration (0.95).
+  \item \textbf{Pilot dataset:} 100 train, 10 validation and 20 test
+  layouts $\times$ 2 intents $\times$ (5 clean + 2 noisy) = 1{,}820
+  demonstrations. An automatic validator checks splits, held-out leakage,
+  labels and action timing.
+\end{itemize}
+
+\subsection{Architecture, in plain terms}
+\label{sec:arch}
+
+Fig.~\ref{fig:arch} shows the model (1.22\,M parameters). It works in five
+steps.
+
+\begin{enumerate}
+  \item \textbf{Read each demonstration on its own.} A shared transformer
+  encoder reads one demonstration at a time, resampled to 64 time steps.
+  It never sees two demonstrations together, because averaging them first
+  would erase the disagreement we want to detect.
+  \item \textbf{Write a note with named slots.} For each demonstration
+  the encoder fills in a short note $z_k$ with four slots:
+  \emph{which cube} it moved (one of 4), \emph{which zone} it went to
+  (one of 4), its \emph{speed}, and its \emph{jerk} (smoothness). The two
+  intent slots are \emph{one-hot}: a vector of four numbers with a single
+  1. Training makes the vector a hard choice, using the straight-through
+  Gumbel-softmax trick~\cite{jang2017gumbel} so gradients still flow. A
+  tiny decoder per slot, which sees only that slot, is trained to output
+  the true value. That is what gives each slot its name. The encoder also
+  outputs a \emph{confidence} for each intent slot, and a separate small
+  network scores whether the demonstration's table layout matches the
+  current one (\emph{relevance}).
+  \item \textbf{Compare notes, slot by slot.} For each slot $f$ we take a
+  confidence-weighted vote across the $K$ notes. Each demonstration's
+  trust on that slot is how well it agrees with the vote, multiplied by
+  its confidence and relevance:
+  \begin{align*}
+    v_f &\propto \Big(\textstyle\sum_k r_k\,c_{k,f}\,p_{k,f}\Big)^{4},\\
+    w_{k,f} &= \big(p_{k,f}^{\top} v_f\big)\; c_{k,f}\; r_k ,
+  \end{align*}
+  where $p_{k,f}$ is the decoded distribution, $c_{k,f}$ the confidence,
+  $r_k$ the relevance, and the power 4 sharpens the vote. A demonstration
+  that went to the wrong zone but moved the right cube loses trust on the
+  zone slot \emph{only}.
+  \item \textbf{Combine.} Each slot of the combined note is the
+  trust-weighted average of the demonstrations' slots. The \emph{total}
+  trust $\tfrac1K\sum_k w_{k,f}$ is passed along too. It is not
+  normalized to 1, so a context full of doubtful demonstrations stays
+  visibly doubtful.
+  \item \textbf{Act.} A 3-layer causal transformer receives the combined
+  note with its totals, the robot state, and the positions of all 4 cubes
+  and all 4 zones. In the current version it also receives the
+  \emph{positions of the cube and zone the note names} (the red box in
+  Fig.~\ref{fig:arch}; see Section~\ref{sec:shortcut}). It predicts the
+  next 16 actions, executes 8, and repeats, as in action
+  chunking~\cite{zhao2023act}.
+\end{enumerate}
+
+The same numbers generate a stated reason, e.g.\ \emph{``demo 4: ignored
+its destination: it says cyan, the others say blue.''}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=3mm and 2mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=2pt, minimum height=5mm},
+  ours/.style={box, fill=violet!10, draw=violet!70},
+  bad/.style={box, fill=orange!15, draw=orange!80},
+  short/.style={box, fill=red!8, draw=red!70, thick, dashed},
+  arr/.style={-{Stealth[length=1.6mm]}, thick}]
+  \node[box] (d1) {$D_1$};
+  \node[box, right=of d1] (d2) {$D_2$};
+  \node[box, right=of d2] (d3) {$D_3$};
+  \node[bad, right=of d3] (d4) {$D_4$};
+  \node[ours, below=4mm of $(d2)!0.5!(d3)$, minimum width=40mm] (enc)
+    {shared encoder, one demo at a time};
+  \node[ours, below=4mm of enc, minimum width=48mm] (notes)
+    {4 notes $z_k$: [cube $|$ zone $|$ speed $|$ jerk]\\+ confidence, scene relevance};
+  \node[ours, below=4mm of notes, minimum width=48mm] (trust)
+    {compare notes slot by slot $\rightarrow$ trust $w_{k,f}$\\
+     + stated reason (``demo 4: ignored its zone'')};
+  \node[ours, below=4mm of trust, minimum width=48mm] (ctx)
+    {combined note + total trust per slot};
+  \node[short, below left=5mm and -14mm of ctx] (look)
+    {look up coordinates\\of the named cube \& zone};
+  \node[box, below right=5mm and -12mm of ctx] (obs)
+    {robot state, all 4 cubes,\\all 4 zones};
+  \node[box, below=13mm of ctx, minimum width=48mm] (pol)
+    {causal transformer policy $\rightarrow$ next 16 actions};
+  \foreach \d in {d1,d2,d3,d4} \draw[arr] (\d) -- (\d |- enc.north);
+  \draw[arr] (enc) -- (notes);
+  \draw[arr] (notes) -- (trust);
+  \draw[arr] (trust) -- (ctx);
+  \draw[arr] (ctx) -- (look);
+  \draw[arr] (ctx.south) -- (pol.north);
+  \draw[arr, red!70] (look) -- (pol);
+  \draw[arr] (obs) -- (pol);
+\end{tikzpicture}
+\caption{The model. Each demonstration is encoded separately into a note
+with named slots, the notes are compared slot by slot to set trust, and
+the trusted combination drives the policy. $D_4$ (orange) is a bad
+demonstration. The dashed red box is the coordinate look-up that makes
+the current causal test nearly pass by construction
+(Section~\ref{sec:shortcut}).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Training}
+\label{sec:training}
+\begin{itemize}
+  \item \textbf{Episodes:} pick a target demonstration, build a context
+  of 4 others from the same layout, and replace up to 2 of them with
+  conflicting, irrelevant or noisy demonstrations. Train on 8 random time
+  steps of the target per context.
+  \item \textbf{Loss:} $\mathcal L = \mathcal L_{\text{BC}} +
+  \mathcal L_{\text{intent}} + 0.2\,\mathcal L_{\text{style}} +
+  \mathcal L_{\text{trust}}$.
+  \begin{itemize}
+    \item $\mathcal L_{\text{BC}}$: L1 on the 16-step action chunk,
+    plus 0.1 $\times$ cross-entropy on the gripper.
+    \item $\mathcal L_{\text{intent}}$: each slot's decoder against
+    \emph{that demonstration's own} cube and zone. A conflicting
+    demonstration is labelled with what it actually did, so the decoders
+    report what each demonstration meant, and the trust step decides
+    which to believe.
+    \item $\mathcal L_{\text{style}}$: L1 on normalized log speed and
+    jerk. It is switched off on noisy demonstrations, whose measured style
+    is biased.
+    \item $\mathcal L_{\text{trust}}$: binary cross-entropy on relevance
+    (target: same layout), confidence (target: $1-$skill for noisy
+    demonstrations, else 1), and trust (target: agrees with the true
+    intent on that slot $\times$ same layout $\times$ quality).
+    \textbf{The corruption labels are therefore used in training.} At
+    test time, no labels are used.
+  \end{itemize}
+  \item AdamW, learning rate $3\times10^{-4}$ with warm-up and cosine
+  decay, batch 64, 20k steps. Training takes about 17 minutes on a laptop
+  RTX 4060.
+\end{itemize}
+
+Fig.~\ref{fig:curve} shows the validation learning curve for this
+training run.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\columnwidth, height=3.6cm,
+  xlabel={training step ($\times 1000$)}, ylabel={position error (cm)},
+  xmin=1, xmax=20, ymin=0.6, ymax=1.4,
+  axis y line*=left, legend columns=2,
+  legend style={font=\scriptsize, at={(0.5,-0.42)}, anchor=north, draw=none},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize}]
+\addplot[thick, blue] coordinates {(1,1.3346) (2,0.9989) (3,0.8375) (4,0.7456) (5,0.8039) (6,0.7335) (7,0.7853) (8,0.7144) (9,0.7766) (10,0.6990) (11,0.7333) (12,0.6766) (13,0.6800) (14,0.6813) (15,0.6877) (16,0.6914) (17,0.6733) (18,0.6694) (19,0.6690) (20,0.6658)};
+\addlegendentry{error, clean context}
+\addplot[thick, orange, dashed] coordinates {(1,1.3373) (2,1.0012) (3,0.8546) (4,0.7700) (5,0.8123) (6,0.7393) (7,0.8223) (8,0.7217) (9,0.7861) (10,0.7049) (11,0.7672) (12,0.6985) (13,0.6948) (14,0.6991) (15,0.7060) (16,0.7132) (17,0.6876) (18,0.6860) (19,0.6884) (20,0.6853)};
+\addlegendentry{error, with bad demos}
+\addlegendimage{thick, violet, dotted}\addlegendentry{AUROC conflicting}
+\addlegendimage{thick, teal, dashdotted}\addlegendentry{AUROC noisy}
+\end{axis}
+\begin{axis}[
+  width=0.86\columnwidth, height=3.6cm,
+  xmin=1, xmax=20, ymin=0.96, ymax=1.005,
+  axis y line*=right, axis x line=none, ylabel={AUROC},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize}]
+\addplot[thick, violet, dotted] coordinates {(1,1.0000) (2,1.0000) (3,1.0000) (4,1.0000) (5,1.0000) (6,1.0000) (7,1.0000) (8,0.9984) (9,0.9934) (10,0.9926) (11,0.9919) (12,0.9926) (13,0.9903) (14,0.9894) (15,0.9898) (16,0.9898) (17,0.9894) (18,0.9895) (19,0.9895) (20,0.9895)};
+\addplot[thick, teal, dashdotted] coordinates {(1,0.9867) (2,0.9899) (3,0.9943) (4,0.9910) (5,0.9896) (6,0.9901) (7,0.9909) (8,0.9808) (9,0.9805) (10,0.9806) (11,0.9718) (12,0.9725) (13,0.9714) (14,0.9719) (15,0.9717) (16,0.9720) (17,0.9718) (18,0.9720) (19,0.9717) (20,0.9719)};
+\end{axis}
+\end{tikzpicture}
+\caption{Validation learning curve on 10 unseen layouts. Left axis:
+predicted-action position error with clean contexts and with bad
+demonstrations mixed in. Right axis: AUROC of trust at flagging
+conflicting and noisy demonstrations.}
+\label{fig:curve}
+\end{figure}
+
+\subsection{The causal test}
+\begin{itemize}
+  \item \todo{Specify the mid-rollout intervention for RQ3: on a clean
+  context, once the carried cube has covered half the distance to its
+  zone, overwrite the zone slot of the combined note. Choose the new zone
+  so the resulting cube$\to$zone pair is a held-out intent.}
+  \item \todo{Define how the outcome is read from where the cube ends up:
+  redirected, original zone, another zone, failed, or never carried.}
+  \item \todo{State the pass criterion fixed in advance: redirected in
+  more than half of the rollouts.}
+\end{itemize}
+
+\subsection{Why the current causal test nearly passes by design}
+\label{sec:shortcut}
+\begin{itemize}
+  \item \todo{Explain the coordinate look-up (dashed red box in
+  Fig.~\ref{fig:arch}): it reads the zone slot, looks up that zone's table
+  coordinates, and passes them to the policy, so editing the slot
+  redirects the robot because the look-up read the note rather than
+  because the policy did.}
+  \item \todo{Keep the look-up model as a by-construction comparison, and
+  describe the no-look-up variant that receives the note, the robot state,
+  and all 4 cube and 4 zone positions and must resolve which zone the slot
+  names. That variant is the real answer to RQ3.}
+  \item \todo{Note that intent can leak through other slots from the same
+  encoder, such as speed and jerk, and that probe or decoder accuracy is
+  only a secondary diagnostic because the slots are supervised.}
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Remaining Plan}
+
+\begin{table}[t]
+\centering
+\caption{Remaining work and owners \todo{choose owners with the team}.}
+\label{tab:plan}
+\scriptsize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.4cm}l@{}}
+\toprule
+Work & Owner\\
+\midrule
+Finish evaluation (all conditions, causal test); 3 seeds & Ayush\\
+Flat ICIL, oracle-filtered and oracle-intent baselines; merge the two encoder implementations & choose owner\\
+Scalar-trust, mean-pool, no-look-up, no-intent-feature and no-trust-label ablations & choose owner\\
+Harder corruptions (near-duplicate layouts, one-slot conflicts, 2/4 control); full $\sim$500-layout dataset & choose owner\\
+Reduce grasp and execution failures (more data, longer history) & choose owner\\
+Final report, figures, README update & all\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Biggest risk.} Without the look-up, the policy either
+  ignores the edited slot (it gets the answer from hidden information
+  elsewhere) or cannot do the task at all.
+  \begin{itemize}
+    \item \emph{Fallback 1:} retrain on ``redirect'' demonstrations,
+    where the expert changes zone mid-carry. These are already
+    implemented as a separate dataset.
+    \item \emph{Fallback 2:} report the negative result, that named
+    latents are readable but not used without an explicit look-up, with
+    the look-up model as the positive comparison. Either outcome is a
+    result.
+  \end{itemize}
+  \item \textbf{Second risk.} Flat ICIL already handles one bad
+  demonstration well on this simple task. \emph{Fallback:} put the
+  emphasis on the per-factor stress split and on explainability (the
+  stated reasons and the intervention).
+  \item \textbf{Third risk.} Execution failures hide differences between
+  methods. \emph{Fallback:} report coherence and the rate at which the
+  combined note is correct, and normalize success by the oracle-intent
+  ceiling.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
