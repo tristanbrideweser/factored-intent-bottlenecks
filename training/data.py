@@ -23,10 +23,12 @@ ROBOT_DIM = 5
 CUBE_DIM = 4
 ZONE_DIM = 2
 ACTION_DIM = 5
-SCENE_DIM = 2 * NUM_CUBES + NUM_CUBES + 2 * NUM_ZONES
 TOKEN_DIM = 3 + ACTION_DIM + 1 + NUM_CUBES + NUM_ZONES
+MOVED_START = 3 + ACTION_DIM + 1
+EVIDENCE = {"source": slice(MOVED_START, MOVED_START + NUM_CUBES),
+            "destination": slice(MOVED_START + NUM_CUBES, MOVED_START + NUM_CUBES + NUM_ZONES)}
 
-KINDS = ("clean", "conflicting", "irrelevant", "noisy")
+KINDS = ("clean", "conflicting", "noisy")
 
 
 def robot_features(base: BaseFrameObs) -> np.ndarray:
@@ -41,12 +43,6 @@ def cube_features(base: BaseFrameObs) -> np.ndarray:
 
 def zone_features(base: BaseFrameObs) -> np.ndarray:
     return ((base.zone_pos - base.tcp_pos[:, None, :2]) * POSITION_SCALE).astype(np.float32)
-
-
-def scene_features(base: BaseFrameObs) -> np.ndarray:
-    n = len(base.tcp_pos)
-    return np.concatenate([base.cube_pos[:, :, :2].reshape(n, -1) * POSITION_SCALE, base.cube_yaw,
-                           base.zone_pos.reshape(n, -1) * POSITION_SCALE], axis=1).astype(np.float32)
 
 
 def action_targets(base: BaseFrameObs, action: np.ndarray) -> np.ndarray:
@@ -78,7 +74,6 @@ class Demo:
     meta: DemoMeta
     layout: str
     tokens: np.ndarray
-    scene: np.ndarray
     robot: np.ndarray
     cubes: np.ndarray
     zones: np.ndarray
@@ -102,7 +97,6 @@ def load_demos(paths: list[Path], split: str) -> list[Demo]:
                 meta=meta,
                 layout=f"{Path(path).name}/{meta.layout_id}",
                 tokens=demo_tokens(base, targets),
-                scene=scene_features(base)[0],
                 robot=robot_features(base)[:-1],
                 cubes=cube_features(base)[:-1],
                 zones=zone_features(base)[:-1],
@@ -140,14 +134,15 @@ class EpisodeSampler:
         self.k, self.timesteps, self.history, self.chunk, self.stats = context_size, timesteps, history, chunk, stats
         self.rng = np.random.default_rng(seed)
         self.layouts: dict[str, dict[str, dict[str, list[Demo]]]] = {}
+        self.intents: dict[str, dict[str, list[Demo]]] = {}
         for demo in demos:
-            group = self.layouts.setdefault(demo.layout, {}).setdefault(demo.meta.intent, {"clean": [], "noisy": []})
-            group["noisy" if demo.meta.noisy else "clean"].append(demo)
-        self.targets = [(layout, intent) for layout, intents in self.layouts.items()
-                        for intent, group in intents.items()
-                        if len(intents) >= 2 and len(group["clean"]) > context_size]
-        if len(self.layouts) < 2 or not self.targets:
-            raise ValueError(f"need 2+ layouts with 2 intents and {context_size + 1}+ clean demos each")
+            kind = "noisy" if demo.meta.noisy else "clean"
+            self.layouts.setdefault(demo.layout, {}).setdefault(demo.meta.intent, {"clean": [], "noisy": []})[kind].append(demo)
+            self.intents.setdefault(demo.meta.intent, {"clean": [], "noisy": []})[kind].append(demo)
+        self.targets = [demo for group in self.intents.values() if len(group["clean"]) > context_size
+                        for demo in group["clean"]]
+        if len(self.intents) < 2 or not self.targets:
+            raise ValueError(f"need 2+ intents, one with {context_size + 1}+ clean demos")
 
     def draw_kinds(self, noisy_available: int) -> list[str]:
         while True:
@@ -161,20 +156,13 @@ class EpisodeSampler:
     def pick(self, pool: list[Demo], count: int) -> list[Demo]:
         return [pool[i] for i in self.rng.choice(len(pool), count, replace=False)]
 
-    def context_demos(self, layout: str, intent: str, kinds: list[str], exclude: Demo | None = None) -> list[Demo]:
-        group = self.layouts[layout][intent]
-        others = [d for name, g in self.layouts[layout].items() if name != intent for d in g["clean"]]
-        elsewhere = []
-        for _ in range(kinds.count("irrelevant")):
-            names = [name for name in self.layouts if name != layout]
-            intents = self.layouts[names[self.rng.integers(len(names))]]
-            pool = intents[list(intents)[self.rng.integers(len(intents))]]["clean"]
-            elsewhere.append(pool[self.rng.integers(len(pool))])
+    def context_demos(self, intent: str, kinds: list[str], exclude: Demo | None = None) -> list[Demo]:
+        group = self.intents[intent]
+        others = [d for name, g in self.intents.items() if name != intent for d in g["clean"]]
         picks = {
             "clean": self.pick([d for d in group["clean"] if d is not exclude], kinds.count("clean")),
             "noisy": self.pick(group["noisy"], kinds.count("noisy")),
             "conflicting": self.pick(others, kinds.count("conflicting")),
-            "irrelevant": elsewhere,
         }
         return [picks[kind].pop() for kind in kinds]
 
@@ -187,13 +175,11 @@ class EpisodeSampler:
         quality = [1.0 - d.meta.noise["skill"] if kind == "noisy" else 1.0 for d, kind in zip(demos, kinds)]
         return {
             "context_tokens": np.stack([d.tokens for d in demos]),
-            "context_scene": np.stack([d.scene for d in demos]),
             "source": np.array([d.meta.source for d in demos]),
             "destination": np.array([d.meta.destination for d in demos]),
             "speed": style("speed"),
             "jerk": style("jerk"),
             "style_mask": np.array([not d.meta.noisy for d in demos], dtype=np.float32),
-            "same_scene": np.array([kind != "irrelevant" for kind in kinds], dtype=np.float32),
             "quality": np.array(quality, dtype=np.float32),
             "kinds": np.array([KINDS.index(kind) for kind in kinds]),
             "target_source": np.array(target.source),
@@ -201,15 +187,13 @@ class EpisodeSampler:
         }
 
     def episode(self) -> dict[str, np.ndarray]:
-        layout, intent = self.targets[self.rng.integers(len(self.targets))]
-        group = self.layouts[layout][intent]
-        target = group["clean"][self.rng.integers(len(group["clean"]))]
-        kinds = self.draw_kinds(len(group["noisy"]))
-        demos = self.context_demos(layout, intent, kinds, exclude=target)
+        target = self.targets[self.rng.integers(len(self.targets))]
+        intent = target.meta.intent
+        kinds = self.draw_kinds(len(self.intents[intent]["noisy"]))
+        demos = self.context_demos(intent, kinds, exclude=target)
         steps = self.rng.integers(0, target.meta.num_steps, self.timesteps)
         return {
             **self.context_arrays(demos, kinds, target.meta),
-            "scene": target.scene,
             "robot": target.robot[history_rows(steps, self.history)],
             "cubes": target.cubes[steps],
             "zones": target.zones[steps],

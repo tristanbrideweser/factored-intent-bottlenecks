@@ -20,7 +20,7 @@ from ilr_env.layout import sample_layout
 from ilr_env.noise import NoiseConfig, NoisePlan, NoisyExpert
 from ilr_env.style import sample_limits
 
-from .data import action_targets, demo_tokens, scene_features
+from .data import action_targets, demo_tokens
 from .evaluate import ContextPolicy
 from .model import INTENT_SIZES, load_model, stated_reasons
 from .record_example import AFTER_OUTCOME, VIDEO_FPS, caption
@@ -98,10 +98,8 @@ def main():
     parser.add_argument("--zone", choices=ZONE_NAMES, default="green")
     parser.add_argument("--wrong-zone", choices=ZONE_NAMES, default="blue", help="the corrupted demo's zone")
     parser.add_argument("--seed", type=int, default=0, help="picks the random scenes")
-    parser.add_argument("--scenes", choices=["shared", "per-demo"], default="shared",
+    parser.add_argument("--scenes", choices=["shared", "per-demo"], default="per-demo",
                         help="one scene for everything, or a new random scene for each demo and the rollout")
-    parser.add_argument("--trust-other-scenes", action="store_true",
-                        help="treat every demo as coming from the current scene, so none is rejected as irrelevant")
     parser.add_argument("--camera", choices=["all", "render_camera", "top_down", "overhead"], default="all")
     parser.add_argument("--max-steps", type=int, default=1200, help="the model's rollout limit (50 Hz)")
     parser.add_argument("--out", type=Path, default=None, help="output folder (default: next to the checkpoint)")
@@ -117,8 +115,7 @@ def main():
     seed = LAYOUT_SEED + 1000 * args.seed
     scene_seeds = [seed] * 5 if args.scenes == "shared" else [seed + 100 * (k + 1) for k in range(4)] + [seed + 500]
     layouts = [sample_layout(np.random.RandomState(s)) for s in scene_seeds]
-    name = f"custom_{args.cube}_{args.zone}_seed{args.seed}" + ("" if args.scenes == "shared" else "_per-demo") \
-        + ("_trust-other-scenes" if args.trust_other_scenes else "")
+    name = f"custom_{args.cube}_{args.zone}_seed{args.seed}" + ("" if args.scenes == "shared" else "_per-demo")
     out = args.out or args.checkpoint.parent / name
     out.mkdir(parents=True, exist_ok=True)
     env = Filmed(gym.make(ilr_env.ENV_ID, obs_mode="state", control_mode="pd_ee_pose", intent_split="all",
@@ -132,7 +129,7 @@ def main():
               f"{np.round(layout.zone_xy[intent.zone] * 100).astype(int).tolist()} cm")
 
     plans = [("clean", intent, False), ("clean", intent, False), ("odd path", intent, True), ("corrupted", wrong, False)]
-    demos, tokens, scenes = [], [], []
+    demos, tokens = [], []
     for k, (label, demo_intent, odd) in enumerate(plans):
         layout, scene_seed = layouts[k], scene_seeds[k]
         for attempt in range(TRIES):
@@ -156,7 +153,6 @@ def main():
             raise SystemExit(f"the expert couldn't record demo {k + 1} in {TRIES} tries")
         base = obs_to_base(rollout.obs)
         tokens.append(demo_tokens(base, action_targets(base, rollout.actions)))
-        scenes.append(scene_features(base)[0])
         demos.append({"index": k + 1, "label": label, "intent": demo_intent.name, "seed": demo_seed,
                       "scene_seed": scene_seed, "layout": layout.to_dict(),
                       "steps": rollout.num_steps, "video": video.name, "path": rollout.obs[:, 18:20].tolist(),
@@ -165,24 +161,20 @@ def main():
 
     rollout_seed = seed + 999
     obs, _ = env.reset(seed=rollout_seed, options={"layout": layouts[4].to_dict(), "intent": intent.name})
-    if args.trust_other_scenes:
-        scenes = [scene_features(obs_to_base(obs[0].cpu().numpy()))[0]] * len(scenes)
     policy = ContextPolicy(model, args.device)
-    policy.use_context({"context_tokens": np.stack(tokens), "context_scene": np.stack(scenes)})
+    policy.use_context({"context_tokens": np.stack(tokens)})
     policy.reset()
     latent = {"source": intent.cube, "destination": intent.zone}
     position, yaw, gripper = policy.act(obs[0].cpu().numpy(), latent)
     encoded, picked = policy.encoded, model.picked(policy.context)
     reasons = stated_reasons(encoded)
     trust = [{name: float(encoded.trust[name][0, k]) for name in INTENT_SIZES} for k in range(len(demos))]
-    mode = ("one shared scene" if args.scenes == "shared" else "each demo in its own scene"
-            + (", told to trust other scenes" if args.trust_other_scenes else ""))
+    mode = "one shared scene" if args.scenes == "shared" else "each demo in its own scene"
     lines = [f"model, context of 4 demos ({mode})  ->  picks {CUBE_NAMES[int(picked['source'][0])]} -> "
              f"{ZONE_NAMES[int(picked['destination'][0])]}   (target {intent}, a held-out pair: {intent.held_out})"]
-    relevance = encoded.relevance[0].tolist()
-    lines += [f"demo {d['index']} [{d['label']}] {d['intent']:<15} same scene {r:.2f}  trust sou {t['source']:.2f}  "
+    lines += [f"demo {d['index']} [{d['label']}] {d['intent']:<15} trust sou {t['source']:.2f}  "
               f"des {t['destination']:.2f}  -> {reason.split(': ', 1)[1]}"
-              for d, t, r, reason in zip(demos, trust, relevance, reasons)]
+              for d, t, reason in zip(demos, trust, reasons)]
 
     video = out / "model_rollout.mp4"
     success_step = settled_step = None
@@ -217,12 +209,12 @@ def main():
                   for d, s, layout, line in zip(demos, scene_seeds, layouts, demo_lines)]
         panels.append((f"model's scene (seed {scene_seeds[4]})", layouts[4], [model_line]))
     plot_paths(out / "paths_top_down.png", panels)
-    summary = {"checkpoint": str(args.checkpoint), "scenes": args.scenes, "trust_other_scenes": args.trust_other_scenes,
+    summary = {"checkpoint": str(args.checkpoint), "scenes": args.scenes,
                "rollout_scene_seed": scene_seeds[4], "rollout_layout": layouts[4].to_dict(),
                "target": intent.name, "rollout_seed": rollout_seed, "outcome": outcome,
                "picked": f"{CUBE_NAMES[int(picked['source'][0])]}->{ZONE_NAMES[int(picked['destination'][0])]}",
-               "demos": [{**{k: v for k, v in d.items() if k != "path"}, "same_scene": rel, "trust": t,
-                          "stated_reason": r} for d, t, rel, r in zip(demos, trust, relevance, reasons)]}
+               "demos": [{**{k: v for k, v in d.items() if k != "path"}, "trust": t,
+                          "stated_reason": r} for d, t, r in zip(demos, trust, reasons)]}
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     print("\n".join(lines))
     print(f"model rollout: {outcome}")

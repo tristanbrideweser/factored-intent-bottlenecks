@@ -47,7 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--data", type=Path, nargs="+", required=True)
-    parser.add_argument("--kind", choices=["conflicting", "irrelevant", "noisy"], default="conflicting")
+    parser.add_argument("--kind", choices=["conflicting", "noisy"], default="conflicting")
     parser.add_argument("--count", type=int, default=1, help="bad demos in the context")
     parser.add_argument("--outcome", choices=["success", "failure"], default="success", help="which rollout to keep")
     parser.add_argument("--pair", choices=["held_out", "seen"], default="held_out", help="the target intent")
@@ -74,8 +74,8 @@ def main():
         intent = held_out if args.pair == "held_out" else seen
         seed = ROLLOUT_SEED + 3000 + index
         sampler.rng = np.random.default_rng(seed)
-        demos = sampler.context_demos(layout, intent.name, kinds)
-        policy.use_context(sampler.context_arrays(demos, kinds, sampler.layouts[layout][intent.name]["clean"][0].meta))
+        demos = sampler.context_demos(intent.name, kinds)
+        policy.use_context(sampler.context_arrays(demos, kinds, sampler.intents[intent.name]["clean"][0].meta))
         policy.reset()
         obs, _ = env.reset(seed=seed, options={"layout": layout_of(sampler, layout).to_dict(), "intent": intent.name})
         latent = {"source": intent.cube, "destination": intent.zone}
