@@ -1,4 +1,4 @@
-"""On-disk format for recorded demonstrations (see docs/data_spec.md, section 4).
+"""On-disk format for recorded demonstrations (see scripts/README.md, section 4).
 
 A dataset is a directory:
 

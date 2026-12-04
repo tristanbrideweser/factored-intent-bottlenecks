@@ -36,7 +36,7 @@ class StyleRanges:
     demos are longer, so collection uses max_episode_steps=1500.
 
     The arm's controller can't follow very sharp jerk: commanded jerk of 2-20
-    m/s^3 measures as about 2-7 m/s^3 (see docs/data_spec.md, section 4).
+    m/s^3 measures as about 2-7 m/s^3 (see scripts/README.md, section 4).
     """
 
     speed: tuple[float, float] = (0.1, 0.4)  # m/s
