@@ -1,0 +1,3345 @@
+{
+  "checkpoint": "outputs/training/factored/best.pt",
+  "step": 17000,
+  "robustness": {
+    "clean": {
+      "rollouts": 20,
+      "success": 0.8,
+      "coherent": 0.8,
+      "auroc_conflicting": NaN,
+      "auroc_noisy": NaN,
+      "trust_clean": 0.9999929666519165,
+      "trust_conflicting": NaN,
+      "trust_noisy": NaN,
+      "decoded_source": 1.0,
+      "rejected_wrong_factor": NaN,
+      "kept_right_factor": NaN,
+      "decoded_destination": 1.0,
+      "speed_error": 0.1676250845193863,
+      "jerk_error": 0.22976037859916687,
+      "context_right_all_clean": 1.0,
+      "context_right_with_bad": NaN,
+      "total_trust_all_clean": 0.9999933242797852,
+      "total_trust_with_bad": NaN
+    },
+    "conflicting 1/4": {
+      "rollouts": 20,
+      "success": 0.85,
+      "coherent": 0.85,
+      "auroc_conflicting": 1.0,
+      "auroc_noisy": NaN,
+      "trust_clean": 0.9880028367042542,
+      "trust_conflicting": 0.011947233229875565,
+      "trust_noisy": NaN,
+      "decoded_source": 1.0,
+      "rejected_wrong_factor": 1.0,
+      "kept_right_factor": 1.0,
+      "decoded_destination": 1.0,
+      "speed_error": 0.11582536995410919,
+      "jerk_error": 0.16228146851062775,
+      "context_right_all_clean": NaN,
+      "context_right_with_bad": 1.0,
+      "total_trust_all_clean": NaN,
+      "total_trust_with_bad": 0.7888097763061523
+    },
+    "noisy 1/4": {
+      "rollouts": 20,
+      "success": 0.85,
+      "coherent": 0.85,
+      "auroc_conflicting": NaN,
+      "auroc_noisy": 1.0,
+      "trust_clean": 0.9999974370002747,
+      "trust_conflicting": NaN,
+      "trust_noisy": 0.5682660341262817,
+      "decoded_source": 1.0,
+      "rejected_wrong_factor": NaN,
+      "kept_right_factor": NaN,
+      "decoded_destination": 1.0,
+      "speed_error": 0.15042297542095184,
+      "jerk_error": 0.20874109864234924,
+      "context_right_all_clean": NaN,
+      "context_right_with_bad": 1.0,
+      "total_trust_all_clean": NaN,
+      "total_trust_with_bad": 0.892713725566864
+    },
+    "conflicting 2/4": {
+      "rollouts": 20,
+      "success": 0.7,
+      "coherent": 0.75,
+      "auroc_conflicting": 0.9987499713897705,
+      "auroc_noisy": NaN,
+      "trust_clean": 0.8380470275878906,
+      "trust_conflicting": 0.060124147683382034,
+      "trust_noisy": NaN,
+      "decoded_source": 1.0,
+      "rejected_wrong_factor": 0.9672131147540983,
+      "kept_right_factor": 1.0,
+      "decoded_destination": 1.0,
+      "speed_error": 0.09504585713148117,
+      "jerk_error": 0.14275529980659485,
+      "context_right_all_clean": NaN,
+      "context_right_with_bad": 0.95,
+      "total_trust_all_clean": NaN,
+      "total_trust_with_bad": 0.6023381352424622
+    },
+    "noisy 2/4": {
+      "rollouts": 20,
+      "success": 0.85,
+      "coherent": 0.85,
+      "auroc_conflicting": NaN,
+      "auroc_noisy": 0.9537500143051147,
+      "trust_clean": 0.9999974966049194,
+      "trust_conflicting": NaN,
+      "trust_noisy": 0.48052915930747986,
+      "decoded_source": 1.0,
+      "rejected_wrong_factor": NaN,
+      "kept_right_factor": NaN,
+      "decoded_destination": 1.0,
+      "speed_error": 0.16242201626300812,
+      "jerk_error": 0.2400927096605301,
+      "context_right_all_clean": NaN,
+      "context_right_with_bad": 1.0,
+      "total_trust_all_clean": NaN,
+      "total_trust_with_bad": 0.7412699460983276
+    },
+    "clean, seen pair": {
+      "rollouts": 20,
+      "success": 0.7,
+      "coherent": 0.7
+    }
+  },
+  "causal": {
+    "rollouts": 20,
+    "never_carried": 0.25,
+    "redirected": 0.75,
+    "passed": true
+  },
+  "stated_reason": [
+    "demo 1: trusted",
+    "demo 2: trusted",
+    "demo 3: trusted",
+    "demo 4: ignored its source: it says white, the others say red; ignored its destination: it says black, the others say blue"
+  ],
+  "contexts": [
+    {
+      "rollout_layout": "pilot_v3/test-0000",
+      "intent": "red->blue",
+      "seed": 4000000,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0008-red-blue-00"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0001",
+      "intent": "yellow->green",
+      "seed": 4000001,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-00"
+        ],
+        [
+          "clean",
+          "test-0013-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0002",
+      "intent": "magenta->black",
+      "seed": 4000002,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0003",
+      "intent": "white->cyan",
+      "seed": 4000003,
+      "context": [
+        [
+          "clean",
+          "test-0019-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "clean",
+          "test-0007-white-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0004",
+      "intent": "red->blue",
+      "seed": 4000004,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-02"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-02"
+        ],
+        [
+          "clean",
+          "test-0008-red-blue-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0005",
+      "intent": "yellow->green",
+      "seed": 4000005,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-00"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0001-yellow-green-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0006",
+      "intent": "magenta->black",
+      "seed": 4000006,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0014-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0007",
+      "intent": "white->cyan",
+      "seed": 4000007,
+      "context": [
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0019-white-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0008",
+      "intent": "red->blue",
+      "seed": 4000008,
+      "context": [
+        [
+          "clean",
+          "test-0012-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-00"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0009",
+      "intent": "yellow->green",
+      "seed": 4000009,
+      "context": [
+        [
+          "clean",
+          "test-0001-yellow-green-03"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-02"
+        ],
+        [
+          "clean",
+          "test-0013-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0010",
+      "intent": "magenta->black",
+      "seed": 4000010,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0011",
+      "intent": "white->cyan",
+      "seed": 4000011,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-02"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-04"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-04"
+        ],
+        [
+          "clean",
+          "test-0019-white-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0012",
+      "intent": "red->blue",
+      "seed": 4000012,
+      "context": [
+        [
+          "clean",
+          "test-0000-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0008-red-blue-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0013",
+      "intent": "yellow->green",
+      "seed": 4000013,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0001-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0014",
+      "intent": "magenta->black",
+      "seed": 4000014,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-00"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0015",
+      "intent": "white->cyan",
+      "seed": 4000015,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0019-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0016",
+      "intent": "red->blue",
+      "seed": 4000016,
+      "context": [
+        [
+          "clean",
+          "test-0008-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-00"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0017",
+      "intent": "yellow->green",
+      "seed": 4000017,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-02"
+        ],
+        [
+          "clean",
+          "test-0001-yellow-green-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0018",
+      "intent": "magenta->black",
+      "seed": 4000018,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-02"
+        ],
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0019",
+      "intent": "white->cyan",
+      "seed": 4000019,
+      "context": [
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "clean",
+          "test-0007-white-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0000",
+      "intent": "red->blue",
+      "seed": 4000000,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0008-red-blue-00"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "conflicting",
+          "train-0034-white-black-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0001",
+      "intent": "yellow->green",
+      "seed": 4000001,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-00"
+        ],
+        [
+          "clean",
+          "test-0013-yellow-green-01"
+        ],
+        [
+          "conflicting",
+          "test-0008-red-blue-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0002",
+      "intent": "magenta->black",
+      "seed": 4000002,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "conflicting",
+          "train-0034-white-black-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0003",
+      "intent": "white->cyan",
+      "seed": 4000003,
+      "context": [
+        [
+          "clean",
+          "test-0019-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "conflicting",
+          "train-0040-yellow-cyan-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0004",
+      "intent": "red->blue",
+      "seed": 4000004,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-02"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-02"
+        ],
+        [
+          "conflicting",
+          "train-0046-magenta-blue-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0005",
+      "intent": "yellow->green",
+      "seed": 4000005,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-00"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "conflicting",
+          "train-0026-red-cyan-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0006",
+      "intent": "magenta->black",
+      "seed": 4000006,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0014-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "conflicting",
+          "train-0044-red-green-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0007",
+      "intent": "white->cyan",
+      "seed": 4000007,
+      "context": [
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "conflicting",
+          "train-0033-magenta-cyan-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0008",
+      "intent": "red->blue",
+      "seed": 4000008,
+      "context": [
+        [
+          "clean",
+          "test-0012-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-00"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "conflicting",
+          "train-0056-red-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0009",
+      "intent": "yellow->green",
+      "seed": 4000009,
+      "context": [
+        [
+          "clean",
+          "test-0001-yellow-green-03"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-02"
+        ],
+        [
+          "clean",
+          "test-0013-yellow-green-01"
+        ],
+        [
+          "conflicting",
+          "train-0046-magenta-blue-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0010",
+      "intent": "magenta->black",
+      "seed": 4000010,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-04"
+        ],
+        [
+          "conflicting",
+          "train-0085-white-green-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0011",
+      "intent": "white->cyan",
+      "seed": 4000011,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-02"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-04"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-04"
+        ],
+        [
+          "conflicting",
+          "train-0019-yellow-cyan-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0012",
+      "intent": "red->blue",
+      "seed": 4000012,
+      "context": [
+        [
+          "clean",
+          "test-0000-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-01"
+        ],
+        [
+          "conflicting",
+          "train-0064-magenta-cyan-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0013",
+      "intent": "yellow->green",
+      "seed": 4000013,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0001-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-01"
+        ],
+        [
+          "conflicting",
+          "train-0063-red-black-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0014",
+      "intent": "magenta->black",
+      "seed": 4000014,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-00"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "conflicting",
+          "train-0073-red-cyan-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0015",
+      "intent": "white->cyan",
+      "seed": 4000015,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0019-white-cyan-01"
+        ],
+        [
+          "conflicting",
+          "train-0071-magenta-green-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0016",
+      "intent": "red->blue",
+      "seed": 4000016,
+      "context": [
+        [
+          "clean",
+          "test-0008-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-00"
+        ],
+        [
+          "conflicting",
+          "train-0074-white-black-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0017",
+      "intent": "yellow->green",
+      "seed": 4000017,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-02"
+        ],
+        [
+          "conflicting",
+          "train-0082-white-blue-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0018",
+      "intent": "magenta->black",
+      "seed": 4000018,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-02"
+        ],
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "conflicting",
+          "train-0053-red-green-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0019",
+      "intent": "white->cyan",
+      "seed": 4000019,
+      "context": [
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "conflicting",
+          "train-0071-yellow-cyan-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0000",
+      "intent": "red->blue",
+      "seed": 4000000,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0008-red-blue-00"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "noisy",
+          "test-0004-red-blue-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0001",
+      "intent": "yellow->green",
+      "seed": 4000001,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-00"
+        ],
+        [
+          "clean",
+          "test-0013-yellow-green-01"
+        ],
+        [
+          "noisy",
+          "test-0017-yellow-green-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0002",
+      "intent": "magenta->black",
+      "seed": 4000002,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "noisy",
+          "test-0006-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0003",
+      "intent": "white->cyan",
+      "seed": 4000003,
+      "context": [
+        [
+          "clean",
+          "test-0019-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "noisy",
+          "test-0007-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0004",
+      "intent": "red->blue",
+      "seed": 4000004,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-02"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-02"
+        ],
+        [
+          "noisy",
+          "test-0008-red-blue-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0005",
+      "intent": "yellow->green",
+      "seed": 4000005,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-00"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "noisy",
+          "test-0001-yellow-green-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0006",
+      "intent": "magenta->black",
+      "seed": 4000006,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0014-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "noisy",
+          "test-0002-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0007",
+      "intent": "white->cyan",
+      "seed": 4000007,
+      "context": [
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "noisy",
+          "test-0019-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0008",
+      "intent": "red->blue",
+      "seed": 4000008,
+      "context": [
+        [
+          "clean",
+          "test-0012-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-00"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "noisy",
+          "test-0004-red-blue-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0009",
+      "intent": "yellow->green",
+      "seed": 4000009,
+      "context": [
+        [
+          "clean",
+          "test-0001-yellow-green-03"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-02"
+        ],
+        [
+          "clean",
+          "test-0013-yellow-green-01"
+        ],
+        [
+          "noisy",
+          "test-0005-yellow-green-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0010",
+      "intent": "magenta->black",
+      "seed": 4000010,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-04"
+        ],
+        [
+          "noisy",
+          "test-0006-magenta-black-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0011",
+      "intent": "white->cyan",
+      "seed": 4000011,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-02"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-04"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-04"
+        ],
+        [
+          "noisy",
+          "test-0019-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0012",
+      "intent": "red->blue",
+      "seed": 4000012,
+      "context": [
+        [
+          "clean",
+          "test-0000-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-01"
+        ],
+        [
+          "noisy",
+          "test-0008-red-blue-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0013",
+      "intent": "yellow->green",
+      "seed": 4000013,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0001-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-01"
+        ],
+        [
+          "noisy",
+          "test-0005-yellow-green-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0014",
+      "intent": "magenta->black",
+      "seed": 4000014,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-00"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "noisy",
+          "test-0006-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0015",
+      "intent": "white->cyan",
+      "seed": 4000015,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0019-white-cyan-01"
+        ],
+        [
+          "noisy",
+          "test-0003-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0016",
+      "intent": "red->blue",
+      "seed": 4000016,
+      "context": [
+        [
+          "clean",
+          "test-0008-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0004-red-blue-00"
+        ],
+        [
+          "noisy",
+          "test-0012-red-blue-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0017",
+      "intent": "yellow->green",
+      "seed": 4000017,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-02"
+        ],
+        [
+          "noisy",
+          "test-0001-yellow-green-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0018",
+      "intent": "magenta->black",
+      "seed": 4000018,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-02"
+        ],
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "noisy",
+          "test-0002-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0019",
+      "intent": "white->cyan",
+      "seed": 4000019,
+      "context": [
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "noisy",
+          "test-0007-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0000",
+      "intent": "red->blue",
+      "seed": 4000000,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0008-red-blue-00"
+        ],
+        [
+          "conflicting",
+          "test-0019-yellow-cyan-03"
+        ],
+        [
+          "conflicting",
+          "train-0034-white-black-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0001",
+      "intent": "yellow->green",
+      "seed": 4000001,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-00"
+        ],
+        [
+          "conflicting",
+          "test-0012-red-green-03"
+        ],
+        [
+          "conflicting",
+          "test-0008-red-blue-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0002",
+      "intent": "magenta->black",
+      "seed": 4000002,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "conflicting",
+          "test-0011-magenta-blue-04"
+        ],
+        [
+          "conflicting",
+          "train-0034-white-black-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0003",
+      "intent": "white->cyan",
+      "seed": 4000003,
+      "context": [
+        [
+          "clean",
+          "test-0019-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "conflicting",
+          "train-0046-magenta-blue-02"
+        ],
+        [
+          "conflicting",
+          "train-0040-yellow-cyan-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0004",
+      "intent": "red->blue",
+      "seed": 4000004,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-02"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "conflicting",
+          "train-0058-yellow-blue-03"
+        ],
+        [
+          "conflicting",
+          "train-0046-magenta-blue-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0005",
+      "intent": "yellow->green",
+      "seed": 4000005,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-00"
+        ],
+        [
+          "conflicting",
+          "train-0020-white-green-01"
+        ],
+        [
+          "conflicting",
+          "train-0018-red-cyan-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0006",
+      "intent": "magenta->black",
+      "seed": 4000006,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0014-magenta-black-03"
+        ],
+        [
+          "conflicting",
+          "train-0033-magenta-blue-03"
+        ],
+        [
+          "conflicting",
+          "train-0044-red-green-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0007",
+      "intent": "white->cyan",
+      "seed": 4000007,
+      "context": [
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "conflicting",
+          "train-0063-red-green-01"
+        ],
+        [
+          "conflicting",
+          "train-0036-magenta-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0008",
+      "intent": "red->blue",
+      "seed": 4000008,
+      "context": [
+        [
+          "clean",
+          "test-0012-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-00"
+        ],
+        [
+          "conflicting",
+          "train-0035-red-green-02"
+        ],
+        [
+          "conflicting",
+          "train-0048-red-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0009",
+      "intent": "yellow->green",
+      "seed": 4000009,
+      "context": [
+        [
+          "clean",
+          "test-0001-yellow-green-03"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-02"
+        ],
+        [
+          "conflicting",
+          "train-0040-yellow-cyan-03"
+        ],
+        [
+          "conflicting",
+          "train-0052-magenta-blue-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0010",
+      "intent": "magenta->black",
+      "seed": 4000010,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "conflicting",
+          "train-0086-white-blue-04"
+        ],
+        [
+          "conflicting",
+          "train-0085-white-green-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0011",
+      "intent": "white->cyan",
+      "seed": 4000011,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-02"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-04"
+        ],
+        [
+          "conflicting",
+          "train-0013-red-black-00"
+        ],
+        [
+          "conflicting",
+          "train-0015-yellow-cyan-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0012",
+      "intent": "red->blue",
+      "seed": 4000012,
+      "context": [
+        [
+          "clean",
+          "test-0000-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-03"
+        ],
+        [
+          "conflicting",
+          "train-0053-red-green-03"
+        ],
+        [
+          "conflicting",
+          "train-0064-magenta-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0013",
+      "intent": "yellow->green",
+      "seed": 4000013,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0001-yellow-green-01"
+        ],
+        [
+          "conflicting",
+          "train-0078-yellow-cyan-04"
+        ],
+        [
+          "conflicting",
+          "train-0070-red-black-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0014",
+      "intent": "magenta->black",
+      "seed": 4000014,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-00"
+        ],
+        [
+          "conflicting",
+          "train-0079-white-green-03"
+        ],
+        [
+          "conflicting",
+          "train-0073-red-cyan-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0015",
+      "intent": "white->cyan",
+      "seed": 4000015,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-00"
+        ],
+        [
+          "conflicting",
+          "train-0090-yellow-cyan-01"
+        ],
+        [
+          "conflicting",
+          "train-0079-magenta-green-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0016",
+      "intent": "red->blue",
+      "seed": 4000016,
+      "context": [
+        [
+          "clean",
+          "test-0008-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "conflicting",
+          "train-0099-red-cyan-03"
+        ],
+        [
+          "conflicting",
+          "train-0074-white-black-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0017",
+      "intent": "yellow->green",
+      "seed": 4000017,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "conflicting",
+          "train-0024-magenta-cyan-04"
+        ],
+        [
+          "conflicting",
+          "train-0076-white-blue-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0018",
+      "intent": "magenta->black",
+      "seed": 4000018,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-02"
+        ],
+        [
+          "conflicting",
+          "train-0041-magenta-blue-02"
+        ],
+        [
+          "conflicting",
+          "train-0049-red-green-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0019",
+      "intent": "white->cyan",
+      "seed": 4000019,
+      "context": [
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "conflicting",
+          "train-0092-yellow-black-03"
+        ],
+        [
+          "conflicting",
+          "train-0074-yellow-cyan-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0000",
+      "intent": "red->blue",
+      "seed": 4000000,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-01"
+        ],
+        [
+          "clean",
+          "test-0008-red-blue-00"
+        ],
+        [
+          "noisy",
+          "test-0012-red-blue-n20"
+        ],
+        [
+          "noisy",
+          "test-0004-red-blue-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0001",
+      "intent": "yellow->green",
+      "seed": 4000001,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0005-yellow-green-00"
+        ],
+        [
+          "noisy",
+          "test-0013-yellow-green-n20"
+        ],
+        [
+          "noisy",
+          "test-0017-yellow-green-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0002",
+      "intent": "magenta->black",
+      "seed": 4000002,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-04"
+        ],
+        [
+          "noisy",
+          "test-0010-magenta-black-n21"
+        ],
+        [
+          "noisy",
+          "test-0006-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0003",
+      "intent": "white->cyan",
+      "seed": 4000003,
+      "context": [
+        [
+          "clean",
+          "test-0019-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "noisy",
+          "test-0011-white-cyan-n21"
+        ],
+        [
+          "noisy",
+          "test-0007-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0004",
+      "intent": "red->blue",
+      "seed": 4000004,
+      "context": [
+        [
+          "clean",
+          "test-0016-red-blue-02"
+        ],
+        [
+          "clean",
+          "test-0012-red-blue-01"
+        ],
+        [
+          "noisy",
+          "test-0000-red-blue-n20"
+        ],
+        [
+          "noisy",
+          "test-0008-red-blue-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0005",
+      "intent": "yellow->green",
+      "seed": 4000005,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-00"
+        ],
+        [
+          "noisy",
+          "test-0009-yellow-green-n21"
+        ],
+        [
+          "noisy",
+          "test-0001-yellow-green-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0006",
+      "intent": "magenta->black",
+      "seed": 4000006,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-03"
+        ],
+        [
+          "clean",
+          "test-0014-magenta-black-03"
+        ],
+        [
+          "noisy",
+          "test-0018-magenta-black-n21"
+        ],
+        [
+          "noisy",
+          "test-0002-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0007",
+      "intent": "white->cyan",
+      "seed": 4000007,
+      "context": [
+        [
+          "clean",
+          "test-0011-white-cyan-03"
+        ],
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "noisy",
+          "test-0015-white-cyan-n20"
+        ],
+        [
+          "noisy",
+          "test-0019-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0008",
+      "intent": "red->blue",
+      "seed": 4000008,
+      "context": [
+        [
+          "clean",
+          "test-0012-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-00"
+        ],
+        [
+          "noisy",
+          "test-0000-red-blue-n20"
+        ],
+        [
+          "noisy",
+          "test-0004-red-blue-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0009",
+      "intent": "yellow->green",
+      "seed": 4000009,
+      "context": [
+        [
+          "clean",
+          "test-0001-yellow-green-03"
+        ],
+        [
+          "clean",
+          "test-0017-yellow-green-02"
+        ],
+        [
+          "noisy",
+          "test-0013-yellow-green-n20"
+        ],
+        [
+          "noisy",
+          "test-0005-yellow-green-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0010",
+      "intent": "magenta->black",
+      "seed": 4000010,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0018-magenta-black-03"
+        ],
+        [
+          "noisy",
+          "test-0002-magenta-black-n21"
+        ],
+        [
+          "noisy",
+          "test-0006-magenta-black-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0011",
+      "intent": "white->cyan",
+      "seed": 4000011,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-02"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-04"
+        ],
+        [
+          "noisy",
+          "test-0003-white-cyan-n21"
+        ],
+        [
+          "noisy",
+          "test-0019-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0012",
+      "intent": "red->blue",
+      "seed": 4000012,
+      "context": [
+        [
+          "clean",
+          "test-0000-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0016-red-blue-03"
+        ],
+        [
+          "noisy",
+          "test-0004-red-blue-n20"
+        ],
+        [
+          "noisy",
+          "test-0008-red-blue-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0013",
+      "intent": "yellow->green",
+      "seed": 4000013,
+      "context": [
+        [
+          "clean",
+          "test-0009-yellow-green-01"
+        ],
+        [
+          "clean",
+          "test-0001-yellow-green-01"
+        ],
+        [
+          "noisy",
+          "test-0017-yellow-green-n20"
+        ],
+        [
+          "noisy",
+          "test-0005-yellow-green-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0014",
+      "intent": "magenta->black",
+      "seed": 4000014,
+      "context": [
+        [
+          "clean",
+          "test-0010-magenta-black-04"
+        ],
+        [
+          "clean",
+          "test-0002-magenta-black-00"
+        ],
+        [
+          "noisy",
+          "test-0018-magenta-black-n21"
+        ],
+        [
+          "noisy",
+          "test-0006-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0015",
+      "intent": "white->cyan",
+      "seed": 4000015,
+      "context": [
+        [
+          "clean",
+          "test-0007-white-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0011-white-cyan-00"
+        ],
+        [
+          "noisy",
+          "test-0019-white-cyan-n20"
+        ],
+        [
+          "noisy",
+          "test-0003-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0016",
+      "intent": "red->blue",
+      "seed": 4000016,
+      "context": [
+        [
+          "clean",
+          "test-0008-red-blue-03"
+        ],
+        [
+          "clean",
+          "test-0000-red-blue-01"
+        ],
+        [
+          "noisy",
+          "test-0004-red-blue-n20"
+        ],
+        [
+          "noisy",
+          "test-0012-red-blue-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0017",
+      "intent": "yellow->green",
+      "seed": 4000017,
+      "context": [
+        [
+          "clean",
+          "test-0013-yellow-green-04"
+        ],
+        [
+          "clean",
+          "test-0009-yellow-green-04"
+        ],
+        [
+          "noisy",
+          "test-0005-yellow-green-n20"
+        ],
+        [
+          "noisy",
+          "test-0001-yellow-green-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0018",
+      "intent": "magenta->black",
+      "seed": 4000018,
+      "context": [
+        [
+          "clean",
+          "test-0014-magenta-black-01"
+        ],
+        [
+          "clean",
+          "test-0006-magenta-black-02"
+        ],
+        [
+          "noisy",
+          "test-0010-magenta-black-n21"
+        ],
+        [
+          "noisy",
+          "test-0002-magenta-black-n20"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0019",
+      "intent": "white->cyan",
+      "seed": 4000019,
+      "context": [
+        [
+          "clean",
+          "test-0003-white-cyan-01"
+        ],
+        [
+          "clean",
+          "test-0015-white-cyan-01"
+        ],
+        [
+          "noisy",
+          "test-0011-white-cyan-n21"
+        ],
+        [
+          "noisy",
+          "test-0007-white-cyan-n21"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0000",
+      "intent": "red->cyan",
+      "seed": 4002000,
+      "context": [
+        [
+          "clean",
+          "train-0009-red-cyan-00"
+        ],
+        [
+          "clean",
+          "train-0099-red-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0040-red-cyan-02"
+        ],
+        [
+          "clean",
+          "train-0006-red-cyan-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0001",
+      "intent": "red->green",
+      "seed": 4002001,
+      "context": [
+        [
+          "clean",
+          "train-0014-red-green-00"
+        ],
+        [
+          "clean",
+          "train-0065-red-green-01"
+        ],
+        [
+          "clean",
+          "train-0094-red-green-04"
+        ],
+        [
+          "clean",
+          "train-0063-red-green-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0002",
+      "intent": "yellow->blue",
+      "seed": 4002002,
+      "context": [
+        [
+          "clean",
+          "train-0038-yellow-blue-04"
+        ],
+        [
+          "clean",
+          "test-0014-yellow-blue-00"
+        ],
+        [
+          "clean",
+          "train-0058-yellow-blue-03"
+        ],
+        [
+          "clean",
+          "train-0088-yellow-blue-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0003",
+      "intent": "white->black",
+      "seed": 4002003,
+      "context": [
+        [
+          "clean",
+          "train-0021-white-black-00"
+        ],
+        [
+          "clean",
+          "train-0089-white-black-01"
+        ],
+        [
+          "clean",
+          "train-0037-white-black-04"
+        ],
+        [
+          "clean",
+          "train-0010-white-black-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0004",
+      "intent": "white->blue",
+      "seed": 4002004,
+      "context": [
+        [
+          "clean",
+          "train-0003-white-blue-03"
+        ],
+        [
+          "clean",
+          "train-0076-white-blue-01"
+        ],
+        [
+          "clean",
+          "train-0092-white-blue-02"
+        ],
+        [
+          "clean",
+          "train-0058-white-blue-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0005",
+      "intent": "red->black",
+      "seed": 4002005,
+      "context": [
+        [
+          "clean",
+          "train-0034-red-black-00"
+        ],
+        [
+          "clean",
+          "train-0063-red-black-02"
+        ],
+        [
+          "clean",
+          "train-0005-red-black-01"
+        ],
+        [
+          "clean",
+          "train-0081-red-black-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0006",
+      "intent": "magenta->green",
+      "seed": 4002006,
+      "context": [
+        [
+          "clean",
+          "train-0005-magenta-green-02"
+        ],
+        [
+          "clean",
+          "train-0062-magenta-green-03"
+        ],
+        [
+          "clean",
+          "train-0036-magenta-green-00"
+        ],
+        [
+          "clean",
+          "train-0096-magenta-green-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0007",
+      "intent": "yellow->cyan",
+      "seed": 4002007,
+      "context": [
+        [
+          "clean",
+          "train-0031-yellow-cyan-01"
+        ],
+        [
+          "clean",
+          "train-0087-yellow-cyan-02"
+        ],
+        [
+          "clean",
+          "train-0040-yellow-cyan-02"
+        ],
+        [
+          "clean",
+          "train-0071-yellow-cyan-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0008",
+      "intent": "magenta->cyan",
+      "seed": 4002008,
+      "context": [
+        [
+          "clean",
+          "train-0011-magenta-cyan-00"
+        ],
+        [
+          "clean",
+          "train-0004-magenta-cyan-01"
+        ],
+        [
+          "clean",
+          "train-0047-magenta-cyan-02"
+        ],
+        [
+          "clean",
+          "train-0024-magenta-cyan-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0009",
+      "intent": "yellow->black",
+      "seed": 4002009,
+      "context": [
+        [
+          "clean",
+          "train-0097-yellow-black-03"
+        ],
+        [
+          "clean",
+          "train-0061-yellow-black-03"
+        ],
+        [
+          "clean",
+          "train-0022-yellow-black-00"
+        ],
+        [
+          "clean",
+          "train-0077-yellow-black-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0010",
+      "intent": "red->black",
+      "seed": 4002010,
+      "context": [
+        [
+          "clean",
+          "train-0070-red-black-00"
+        ],
+        [
+          "clean",
+          "train-0034-red-black-04"
+        ],
+        [
+          "clean",
+          "train-0013-red-black-00"
+        ],
+        [
+          "clean",
+          "train-0081-red-black-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0011",
+      "intent": "magenta->blue",
+      "seed": 4002011,
+      "context": [
+        [
+          "clean",
+          "train-0052-magenta-blue-03"
+        ],
+        [
+          "clean",
+          "train-0046-magenta-blue-01"
+        ],
+        [
+          "clean",
+          "train-0033-magenta-blue-02"
+        ],
+        [
+          "clean",
+          "train-0095-magenta-blue-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0012",
+      "intent": "red->green",
+      "seed": 4002012,
+      "context": [
+        [
+          "clean",
+          "train-0098-red-green-01"
+        ],
+        [
+          "clean",
+          "train-0094-red-green-01"
+        ],
+        [
+          "clean",
+          "train-0053-red-green-03"
+        ],
+        [
+          "clean",
+          "test-0001-red-green-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0013",
+      "intent": "white->green",
+      "seed": 4002013,
+      "context": [
+        [
+          "clean",
+          "train-0012-white-green-00"
+        ],
+        [
+          "clean",
+          "train-0026-white-green-04"
+        ],
+        [
+          "clean",
+          "test-0015-white-green-02"
+        ],
+        [
+          "clean",
+          "train-0039-white-green-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0014",
+      "intent": "yellow->blue",
+      "seed": 4002014,
+      "context": [
+        [
+          "clean",
+          "train-0038-yellow-blue-01"
+        ],
+        [
+          "clean",
+          "train-0051-yellow-blue-03"
+        ],
+        [
+          "clean",
+          "train-0046-yellow-blue-01"
+        ],
+        [
+          "clean",
+          "train-0076-yellow-blue-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0015",
+      "intent": "white->green",
+      "seed": 4002015,
+      "context": [
+        [
+          "clean",
+          "test-0013-white-green-02"
+        ],
+        [
+          "clean",
+          "train-0055-white-green-03"
+        ],
+        [
+          "clean",
+          "train-0093-white-green-00"
+        ],
+        [
+          "clean",
+          "train-0039-white-green-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0016",
+      "intent": "white->blue",
+      "seed": 4002016,
+      "context": [
+        [
+          "clean",
+          "train-0003-white-blue-04"
+        ],
+        [
+          "clean",
+          "train-0082-white-blue-04"
+        ],
+        [
+          "clean",
+          "train-0092-white-blue-03"
+        ],
+        [
+          "clean",
+          "train-0045-white-blue-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0017",
+      "intent": "magenta->blue",
+      "seed": 4002017,
+      "context": [
+        [
+          "clean",
+          "train-0046-magenta-blue-00"
+        ],
+        [
+          "clean",
+          "train-0000-magenta-blue-03"
+        ],
+        [
+          "clean",
+          "train-0033-magenta-blue-01"
+        ],
+        [
+          "clean",
+          "train-0082-magenta-blue-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0018",
+      "intent": "magenta->cyan",
+      "seed": 4002018,
+      "context": [
+        [
+          "clean",
+          "train-0019-magenta-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0024-magenta-cyan-01"
+        ],
+        [
+          "clean",
+          "train-0096-magenta-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0080-magenta-cyan-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0019",
+      "intent": "yellow->cyan",
+      "seed": 4002019,
+      "context": [
+        [
+          "clean",
+          "train-0008-yellow-cyan-00"
+        ],
+        [
+          "clean",
+          "train-0090-yellow-cyan-02"
+        ],
+        [
+          "clean",
+          "train-0019-yellow-cyan-00"
+        ],
+        [
+          "clean",
+          "test-0007-yellow-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0000",
+      "intent": "red->cyan",
+      "seed": 4001000,
+      "context": [
+        [
+          "clean",
+          "train-0099-red-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0006-red-cyan-02"
+        ],
+        [
+          "clean",
+          "train-0017-red-cyan-01"
+        ],
+        [
+          "clean",
+          "train-0068-red-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0001",
+      "intent": "red->green",
+      "seed": 4001001,
+      "context": [
+        [
+          "clean",
+          "train-0027-red-green-04"
+        ],
+        [
+          "clean",
+          "train-0053-red-green-00"
+        ],
+        [
+          "clean",
+          "train-0098-red-green-02"
+        ],
+        [
+          "clean",
+          "train-0044-red-green-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0002",
+      "intent": "yellow->blue",
+      "seed": 4001002,
+      "context": [
+        [
+          "clean",
+          "train-0015-yellow-blue-01"
+        ],
+        [
+          "clean",
+          "test-0014-yellow-blue-02"
+        ],
+        [
+          "clean",
+          "train-0038-yellow-blue-02"
+        ],
+        [
+          "clean",
+          "train-0035-yellow-blue-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0003",
+      "intent": "white->black",
+      "seed": 4001003,
+      "context": [
+        [
+          "clean",
+          "train-0012-white-black-00"
+        ],
+        [
+          "clean",
+          "train-0080-white-black-04"
+        ],
+        [
+          "clean",
+          "train-0054-white-black-04"
+        ],
+        [
+          "clean",
+          "train-0061-white-black-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0004",
+      "intent": "white->blue",
+      "seed": 4001004,
+      "context": [
+        [
+          "clean",
+          "train-0052-white-blue-02"
+        ],
+        [
+          "clean",
+          "train-0076-white-blue-04"
+        ],
+        [
+          "clean",
+          "train-0030-white-blue-01"
+        ],
+        [
+          "clean",
+          "train-0058-white-blue-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0005",
+      "intent": "red->black",
+      "seed": 4001005,
+      "context": [
+        [
+          "clean",
+          "train-0041-red-black-03"
+        ],
+        [
+          "clean",
+          "train-0022-red-black-03"
+        ],
+        [
+          "clean",
+          "train-0006-red-black-00"
+        ],
+        [
+          "clean",
+          "test-0010-red-black-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0006",
+      "intent": "magenta->green",
+      "seed": 4001006,
+      "context": [
+        [
+          "clean",
+          "train-0066-magenta-green-01"
+        ],
+        [
+          "clean",
+          "train-0005-magenta-green-04"
+        ],
+        [
+          "clean",
+          "train-0036-magenta-green-02"
+        ],
+        [
+          "clean",
+          "train-0042-magenta-green-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0007",
+      "intent": "yellow->cyan",
+      "seed": 4001007,
+      "context": [
+        [
+          "clean",
+          "train-0071-yellow-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0090-yellow-cyan-04"
+        ],
+        [
+          "clean",
+          "train-0087-yellow-cyan-02"
+        ],
+        [
+          "clean",
+          "train-0062-yellow-cyan-04"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0008",
+      "intent": "magenta->cyan",
+      "seed": 4001008,
+      "context": [
+        [
+          "clean",
+          "train-0042-magenta-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0096-magenta-cyan-01"
+        ],
+        [
+          "clean",
+          "train-0089-magenta-cyan-00"
+        ],
+        [
+          "clean",
+          "train-0036-magenta-cyan-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0009",
+      "intent": "yellow->black",
+      "seed": 4001009,
+      "context": [
+        [
+          "clean",
+          "train-0001-yellow-black-03"
+        ],
+        [
+          "clean",
+          "train-0013-yellow-black-04"
+        ],
+        [
+          "clean",
+          "train-0092-yellow-black-01"
+        ],
+        [
+          "clean",
+          "train-0022-yellow-black-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0010",
+      "intent": "red->black",
+      "seed": 4001010,
+      "context": [
+        [
+          "clean",
+          "train-0095-red-black-02"
+        ],
+        [
+          "clean",
+          "train-0048-red-black-03"
+        ],
+        [
+          "clean",
+          "train-0063-red-black-01"
+        ],
+        [
+          "clean",
+          "train-0059-red-black-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0011",
+      "intent": "magenta->blue",
+      "seed": 4001011,
+      "context": [
+        [
+          "clean",
+          "train-0068-magenta-blue-04"
+        ],
+        [
+          "clean",
+          "train-0024-magenta-blue-01"
+        ],
+        [
+          "clean",
+          "train-0072-magenta-blue-01"
+        ],
+        [
+          "clean",
+          "train-0000-magenta-blue-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0012",
+      "intent": "red->green",
+      "seed": 4001012,
+      "context": [
+        [
+          "clean",
+          "train-0075-red-green-02"
+        ],
+        [
+          "clean",
+          "test-0001-red-green-02"
+        ],
+        [
+          "clean",
+          "train-0035-red-green-02"
+        ],
+        [
+          "clean",
+          "train-0044-red-green-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0013",
+      "intent": "white->green",
+      "seed": 4001013,
+      "context": [
+        [
+          "clean",
+          "train-0069-white-green-02"
+        ],
+        [
+          "clean",
+          "train-0055-white-green-01"
+        ],
+        [
+          "clean",
+          "train-0026-white-green-03"
+        ],
+        [
+          "clean",
+          "train-0093-white-green-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0014",
+      "intent": "yellow->blue",
+      "seed": 4001014,
+      "context": [
+        [
+          "clean",
+          "train-0015-yellow-blue-03"
+        ],
+        [
+          "clean",
+          "train-0038-yellow-blue-01"
+        ],
+        [
+          "clean",
+          "train-0051-yellow-blue-00"
+        ],
+        [
+          "clean",
+          "train-0090-yellow-blue-03"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0015",
+      "intent": "white->green",
+      "seed": 4001015,
+      "context": [
+        [
+          "clean",
+          "train-0093-white-green-04"
+        ],
+        [
+          "clean",
+          "train-0079-white-green-01"
+        ],
+        [
+          "clean",
+          "train-0039-white-green-03"
+        ],
+        [
+          "clean",
+          "train-0020-white-green-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0016",
+      "intent": "white->blue",
+      "seed": 4001016,
+      "context": [
+        [
+          "clean",
+          "train-0067-white-blue-00"
+        ],
+        [
+          "clean",
+          "train-0060-white-blue-03"
+        ],
+        [
+          "clean",
+          "train-0076-white-blue-04"
+        ],
+        [
+          "clean",
+          "train-0098-white-blue-00"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0017",
+      "intent": "magenta->blue",
+      "seed": 4001017,
+      "context": [
+        [
+          "clean",
+          "train-0024-magenta-blue-01"
+        ],
+        [
+          "clean",
+          "train-0082-magenta-blue-02"
+        ],
+        [
+          "clean",
+          "train-0095-magenta-blue-01"
+        ],
+        [
+          "clean",
+          "train-0046-magenta-blue-01"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0018",
+      "intent": "magenta->cyan",
+      "seed": 4001018,
+      "context": [
+        [
+          "clean",
+          "train-0004-magenta-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0014-magenta-cyan-00"
+        ],
+        [
+          "clean",
+          "train-0096-magenta-cyan-01"
+        ],
+        [
+          "clean",
+          "train-0072-magenta-cyan-02"
+        ]
+      ]
+    },
+    {
+      "rollout_layout": "pilot_v3/test-0019",
+      "intent": "yellow->cyan",
+      "seed": 4001019,
+      "context": [
+        [
+          "clean",
+          "train-0087-yellow-cyan-03"
+        ],
+        [
+          "clean",
+          "train-0074-yellow-cyan-00"
+        ],
+        [
+          "clean",
+          "train-0031-yellow-cyan-01"
+        ],
+        [
+          "clean",
+          "train-0004-yellow-cyan-03"
+        ]
+      ]
+    }
+  ]
+}

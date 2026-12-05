@@ -35,11 +35,11 @@ def style_loss(encoded: Encoded, batch: dict[str, torch.Tensor]) -> torch.Tensor
 
 def trust_target(batch: dict[str, torch.Tensor], factor: str) -> torch.Tensor:
     agrees = (batch[factor] == batch[f"target_{factor}"][:, None]).float()
-    return agrees * batch["same_scene"] * batch["quality"]
+    return agrees * batch["quality"]
 
 
 def trust_loss(encoded: Encoded, batch: dict[str, torch.Tensor]) -> torch.Tensor:
-    loss = F.binary_cross_entropy(encoded.relevance.clamp(CLAMP, 1 - CLAMP), batch["same_scene"])
+    loss = 0.0
     for name in INTENT_SIZES:
         loss = loss + F.binary_cross_entropy(encoded.confidence[name].clamp(CLAMP, 1 - CLAMP), batch["quality"])
         loss = loss + F.binary_cross_entropy(encoded.trust[name].clamp(CLAMP, 1 - CLAMP), trust_target(batch, name))

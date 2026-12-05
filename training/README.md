@@ -17,31 +17,31 @@ Add `--resume` to continue an interrupted run.
 ## 2. Train
 
 ```bash
-python -m training.train --data outputs/datasets/pilot_v3 --name chunk
+python -m training.train --data outputs/datasets/pilot_v3 --name factored
 ```
 
-Writes `best.pt`, `last.pt` and `metrics.jsonl` to `outputs/training/chunk/`. The
+Writes `best.pt`, `last.pt` and `metrics.jsonl` to `outputs/training/factored/`. The
 default run (20,000 steps) takes about 17 minutes on a laptop RTX 4060. Add `--resume`
 to continue a run, or `--device cpu` to train without a GPU.
 
 ## 3. Evaluate
 
 ```bash
-python -m training.evaluate outputs/training/chunk/best.pt --data outputs/datasets/pilot_v3
+python -m training.evaluate outputs/training/factored/best.pt --data outputs/datasets/pilot_v3
 ```
 
 Runs the model on the test layouts it never saw: success with clean and corrupted
 contexts, and the causal test, which overwrites the destination mid-carry. Results go to
-`outputs/training/chunk/evaluation.json`. Add `--layouts 4` for a quick check.
+`outputs/training/factored/evaluation.json`. Add `--layouts 4` for a quick check.
 
 ## 4. Record runs
 
 ```bash
 # The first success (or --outcome failure) with one corrupted demo in the context
-python -m training.record_example outputs/training/chunk/best.pt --data outputs/datasets/pilot_v3 --kind conflicting
+python -m training.record_example outputs/training/factored/best.pt --data outputs/datasets/pilot_v3 --kind conflicting
 
-# A hand-built context: 2 clean demos, 1 odd path, 1 corrupted, then the model
-python -m training.custom_context outputs/training/chunk/best.pt --scenes per-demo --trust-other-scenes
+# A hand-built context: 2 clean demos, 1 odd path, 1 corrupted, each in its own scene, then the model
+python -m training.custom_context outputs/training/factored/best.pt
 ```
 
 The videos show each demo's trust and the model's stated reason. They're saved next to
@@ -64,10 +64,14 @@ the checkpoint.
 
 - **Encoder.** Reads each demo on its own and writes four named latent blocks:
   `source` (which cube), `destination` (which zone), `speed` and `jerk`. Each block has
-  its own decoder.
-- **Trust.** Each demo is trusted per factor: `agreement × confidence × same scene`.
-  A demo that disagrees on the zone loses trust on the zone only.
-- **Training.** Up to half of every training context is replaced with conflicting,
-  irrelevant or noisy demos, so the model learns to reject them.
+  its own decoder. The `source` block sees only how far each cube moved and the
+  `destination` block only which zone ends up holding a cube, so neither can be swayed
+  by the other or by how the arm moved; confidence and style read the whole demo.
+- **Trust.** Each demo is trusted per factor: `agreement × confidence`. A demo that
+  disagrees on the zone loses trust on the zone only. Where a demo was recorded doesn't
+  matter: a demo of the right task from any arrangement of the table counts.
+- **Training.** Context demos come from any scene with the same task, and up to half
+  of every training context is replaced with conflicting (another task) or noisy
+  (sloppy) demos, so the model learns to reject them.
 - **Policy.** Looks up the current coordinates of the cube and zone the latent names,
   predicts the next 16 actions, runs 8, and repeats.

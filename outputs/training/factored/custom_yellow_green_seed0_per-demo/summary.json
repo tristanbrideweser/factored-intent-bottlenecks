@@ -1,7 +1,6 @@
 {
-  "checkpoint": "outputs/training/chunk/best.pt",
+  "checkpoint": "outputs/training/factored/best.pt",
   "scenes": "per-demo",
-  "trust_other_scenes": true,
   "rollout_scene_seed": 5000500,
   "rollout_layout": {
     "cube_xy": [
@@ -52,7 +51,7 @@
   },
   "target": "yellow->green",
   "rollout_seed": 5000999,
-  "outcome": "failed: yellow ended on no zone",
+  "outcome": "success at step 950",
   "picked": "yellow->green",
   "demos": [
     {
@@ -111,10 +110,9 @@
       "steps": 337,
       "video": "demo_1_clean.mp4",
       "noise_events": [],
-      "same_scene": 0.9999990463256836,
       "trust": {
-        "source": 0.9999986886978149,
-        "destination": 0.9875812530517578
+        "source": 0.9999997615814209,
+        "destination": 0.9769888520240784
       },
       "stated_reason": "demo 1: trusted"
     },
@@ -174,10 +172,9 @@
       "steps": 360,
       "video": "demo_2_clean.mp4",
       "noise_events": [],
-      "same_scene": 0.9999990463256836,
       "trust": {
-        "source": 0.9981909394264221,
-        "destination": 0.987589955329895
+        "source": 0.9999991655349731,
+        "destination": 0.9769887328147888
       },
       "stated_reason": "demo 2: trusted"
     },
@@ -240,10 +237,9 @@
         "drift",
         "detour"
       ],
-      "same_scene": 0.9999990463256836,
       "trust": {
-        "source": 0.986624538898468,
-        "destination": 0.9746350646018982
+        "source": 0.5531250834465027,
+        "destination": 0.5399055480957031
       },
       "stated_reason": "demo 3: trusted"
     },
@@ -303,10 +299,9 @@
       "steps": 401,
       "video": "demo_4_corrupted.mp4",
       "noise_events": [],
-      "same_scene": 0.9999990463256836,
       "trust": {
-        "source": 0.9999897480010986,
-        "destination": 0.012408166192471981
+        "source": 0.9999936819076538,
+        "destination": 0.02301080897450447
       },
       "stated_reason": "demo 4: ignored its destination: it says blue, the others say green"
     }

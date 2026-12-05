@@ -139,7 +139,7 @@ def main():
             if val_sampler:
                 row.update(validate(model, val_sampler, args.eval_batches, args.batch, args.device, weights))
                 print("  val " + "  ".join(f"{k} {row[k]:.3f}" for k in (
-                    "loss_bc", "auroc_conflicting", "auroc_irrelevant", "auroc_noisy", "rejected_wrong_factor",
+                    "loss_bc", "auroc_conflicting", "auroc_noisy", "rejected_wrong_factor",
                     "kept_right_factor", "context_right_with_bad", "position_error_cm_with_bad")), flush=True)
                 if row["loss_bc"] < best:
                     best = row["loss_bc"]

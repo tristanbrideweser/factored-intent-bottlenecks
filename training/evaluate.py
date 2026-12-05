@@ -21,15 +21,13 @@ from .data import (
     cube_features,
     load_demos,
     robot_features,
-    scene_features,
     zone_features,
 )
 from .metrics import TrustReport
 from .model import FactoredPolicy, load_model, stated_reasons
 
 ROLLOUT_SEED = 4_000_000
-CONTEXT_CONDITIONS = (("clean", 0), ("conflicting", 1), ("irrelevant", 1), ("noisy", 1),
-                      ("conflicting", 2), ("irrelevant", 2), ("noisy", 2))
+CONTEXT_CONDITIONS = (("clean", 0), ("conflicting", 1), ("noisy", 1), ("conflicting", 2), ("noisy", 2))
 
 
 class ContextPolicy:
@@ -50,8 +48,7 @@ class ContextPolicy:
         base = obs_to_base(obs)
         tensor = lambda features: torch.from_numpy(features).to(self.device)
         if self.context is None:
-            self.encoded = self.model.encode(self.arrays["context_tokens"], self.arrays["context_scene"],
-                                             tensor(scene_features(base)))
+            self.encoded = self.model.encode(self.arrays["context_tokens"])
             self.context = self.original = self.model.context(self.encoded)
             self.first_destination, self.edited = latent["destination"], False
         elif latent["destination"] != self.first_destination and not self.edited:
@@ -83,11 +80,30 @@ def layout_of(sampler: EpisodeSampler, layout: str) -> Layout:
     return Layout.from_array(group["clean"][0].meta.layout)
 
 
+def spread_demos(pool: EpisodeSampler, intent: str, kinds: list[str], avoid: str) -> list:
+    used, demos = {avoid}, []
+    for kind in kinds:
+        if kind == "conflicting":
+            candidates = [d for name, g in pool.intents.items() if name != intent for d in g["clean"]]
+        else:
+            candidates = pool.intents[intent][kind]
+        candidates = [d for d in candidates if d.layout not in used]
+        if not candidates:
+            raise ValueError(f"no {kind} demo of {intent} left outside layouts {sorted(used)}")
+        demo = candidates[pool.rng.integers(len(candidates))]
+        used.add(demo.layout)
+        demos.append(demo)
+    return demos
+
+
 def rollout_with(env, policy: ContextPolicy, sampler: EpisodeSampler, layout: str, intent: Intent, kinds: list[str],
                  seed: int, max_steps: int, intervention: Intervention | None = None) -> tuple[Rollout, dict]:
-    sampler.rng = np.random.default_rng(seed)
-    demos = sampler.context_demos(layout, intent.name, kinds)
-    arrays = sampler.context_arrays(demos, kinds, sampler.layouts[layout][intent.name]["clean"][0].meta)
+    pool = sampler.pool
+    pool.rng = np.random.default_rng(seed)
+    demos = spread_demos(pool, intent.name, kinds, avoid=layout)
+    sampler.context_log.append({"rollout_layout": layout, "intent": intent.name, "seed": seed,
+                                "context": [[kind, d.meta.demo_id] for kind, d in zip(kinds, demos)]})
+    arrays = pool.context_arrays(demos, kinds, pool.intents[intent.name]["clean"][0].meta)
     policy.use_context(arrays)
     rollout = run_rollout(env, policy, layout_of(sampler, layout), intent, seed, intervention, max_steps)
     return rollout, policy.arrays
@@ -157,6 +173,9 @@ def main():
     demos = load_demos(args.data, "test")
     sampler = EpisodeSampler(demos, checkpoint["context_size"], 1, model.config.history, model.config.chunk,
                              checkpoint["style_stats"])
+    sampler.pool = EpisodeSampler(demos + load_demos(args.data, "train"), checkpoint["context_size"], 1,
+                                  model.config.history, model.config.chunk, checkpoint["style_stats"])
+    sampler.context_log = []
     if args.layouts:
         keep = sorted(sampler.layouts)[: args.layouts]
         sampler.layouts = {name: sampler.layouts[name] for name in keep}
@@ -176,7 +195,8 @@ def main():
 
     path = args.checkpoint.with_name("evaluation.json")
     path.write_text(json.dumps({"checkpoint": str(args.checkpoint), "step": checkpoint["step"],
-                                "robustness": robustness, "causal": causal, "stated_reason": example}, indent=2))
+                                "robustness": robustness, "causal": causal, "stated_reason": example,
+                                "contexts": sampler.context_log}, indent=2))
     print(f"wrote {path}")
 
 
