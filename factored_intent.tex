@@ -1,0 +1,246 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.75in,columnsep=0.3in]{geometry}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+
+\title{\textbf{Factored Intent Bottlenecks for In-Context Imitation Learning}}
+\author{Tristan Brideweser \quad Ayush Kumar \quad Shrikrishna Rajule \quad Jack White\\[2pt]
+\small CS 59300: Imitation Learning, Purdue University}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In-context imitation policies act on whatever demonstrations they are given, so a single wrong or sloppy demonstration can corrupt their behavior. We study a policy that encodes each demonstration separately into a factored latent, a discrete \emph{source} cube, a discrete \emph{destination} zone, and continuous \emph{speed} and \emph{jerk} codes, each with its own decoder, and that weighs every demonstration factor by factor with a trust score equal to agreement with the context consensus times a learned confidence. We built a ManiSkill pick-and-place benchmark with 16 intents, four of them held out for compositional testing, and collected 1,820 validated scripted demonstrations with measured style labels and a ``sloppy operator'' noise model. In preliminary results, the trained model decodes every factor of every validation demonstration correctly, separates clean from conflicting demonstrations with AUROC 1.00 and from noisy ones with 0.996, and rejects exactly the wrong factor of each conflicting demonstration. In closed-loop simulation it reaches an \textbf{overall task success of 60\%}. A per-condition breakdown, the causal intervention test and the baselines remain.
+\end{abstract}
+
+\section{Research Question}
+\textbf{Question.} \emph{Can an in-context imitation policy that represents each demonstration as an explicitly factored intent, and weighs each factor separately, reject bad demonstrations more reliably than an unstructured approach, generalize to unseen combinations of known factors, and causally rely on that factored representation when acting?}
+
+We break this into three testable hypotheses:
+\begin{itemize}
+\item \textbf{H1 (robustness).} Per-factor trust keeps success high when one or two of four context demonstrations are conflicting or noisy, and beats a plain average of the context.
+\item \textbf{H2 (composition).} Because the cube and zone factors are read separately, intents never seen in training (a known cube with a known zone in a new pairing) succeed about as often as seen ones.
+\item \textbf{H3 (causal use).} Overwriting the destination block mid-carry redirects the robot. We treat this runtime intervention, rather than probing, as the evidence that the latent is used.
+\end{itemize}
+
+\textbf{What changed since the abstract.} The abstract also treated demonstrations recorded in a \emph{different scene arrangement} as a corruption (``irrelevant'' demos), with a third trust factor for scene relevance. We dropped both: a demonstration of the right intent in another arrangement is valid evidence of the intent, and the policy reads object positions from its own scene anyway. Context demonstrations are now drawn from any layout. We also made the intent factors read only their own evidence (Section~\ref{sec:encoder}), after finding that the earlier encoder misread held-out intents from motion habits.
+
+\section{Related Work}
+\textbf{One-shot and in-context imitation.} One-shot imitation~\cite{duan2017oneshot} conditions a policy on a demonstration of a new task, and recent in-context methods prompt a transformer policy with several demonstrations~\cite{fu2024icrt} or multimodal task prompts~\cite{jiang2023vima}. \emph{Gap:} these methods assume the conditioning demonstrations are correct and fuse them into one unstructured embedding, so a bad demonstration is blended in and there is no way to tell which one was ignored, or why. \emph{Ours:} each demonstration is encoded on its own into named factors and weighted per factor before fusion, and the model states a reason for each down-weighted demonstration.
+
+\textbf{Imitation from imperfect demonstrations.} 2IWIL and IC-GAIL~\cite{wu2019imperfect} and CAIL~\cite{zhang2021cail} learn a confidence for each demonstration and reweight training data accordingly. \emph{Gap:} the confidence is a single scalar per demonstration, assigned offline over the training set. A demonstration that picks the right object but places it in the wrong location must be kept or discarded as a whole. \emph{Ours:} trust is computed at inference time inside the context and separately for each factor, so a demonstration can be trusted on its cube and rejected on its zone.
+
+\textbf{Disentangled latents.} Unsupervised disentanglement such as $\beta$-VAE~\cite{higgins2017beta} encourages independent latent dimensions, but gives no guarantee that a dimension means a particular task variable. \emph{Ours:} each block is supervised by its own decoder against its own label, and the intent blocks read only their own evidence, so each block is a named factor by construction. This is what makes trust comparable across demonstrations and makes the overwrite test meaningful.
+
+\textbf{Action chunking.} ACT~\cite{zhao2023act} predicts chunks of future actions to reduce compounding error. We adopt chunking for the policy; it is not our contribution.
+
+\textbf{What would be new.} If the project succeeds, it shows that (i) per-factor trust rejects exactly the wrong part of a bad demonstration at inference time, (ii) factoring alone yields compositional generalization to held-out intents, and (iii) the policy causally uses the factored latent, verified by intervention.
+
+\section{Method}
+\subsection{Problem formulation}
+A context $\mathcal{C}=\{\xi_1,\dots,\xi_K\}$ of $K=4$ demonstrations shows a target intent $y^\star=(\text{cube},\text{zone})$. Some demonstrations may be \emph{conflicting} (a clean demonstration of a different intent, possibly sharing the cube or the zone) or \emph{noisy} (the right intent performed sloppily). Given $\mathcal{C}$ and the current observation $o_t$, the policy outputs actions that move the target cube to the target zone. The intent is never part of the observation.
+
+\subsection{Environment and demonstrations}
+\textbf{Environment.} All demonstrations are collected in ManiSkill~\cite{tao2024maniskill3}, using a custom environment built on its Franka Panda robot and table scene (Figure~\ref{fig:sim}). Four coloured cubes (red, yellow, magenta, white) and four flat zones (blue, green, black, cyan) give $4\times4=16$ intents. Physics runs at 200\,Hz and control at 50\,Hz with an end-effector pose controller. Observations are state only (61 numbers: joint positions and velocities, gripper pose, four cube poses and four zone centres). Layouts are rejection-sampled inside a 0.40--0.74\,m reach band with minimum separations between objects.
+
+\textbf{Held-out intents.} The four diagonal intents (red$\to$blue, yellow$\to$green, magenta$\to$black, white$\to$cyan) never appear in training or validation, not even as conflicting demonstrations.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.74\textwidth]{figures/sim_grid.png}
+\caption{Eight random layouts from the ManiSkill environment, each labelled with its seed and an intent. The circled cube is the one to pick, and the line leads to its target zone (outlined).}
+\label{fig:sim}
+\end{figure*}
+
+\textbf{Scripted expert and style.} A scripted expert runs eight phases (approach, descend, grasp, lift, carry, lower, release, retreat), each a straight line with a time-optimal, jerk-limited profile~\cite{berscheid2021ruckig}. Every demonstration draws its own speed (0.1--0.4\,m/s), acceleration and jerk limits. Style labels are \emph{measured}: the 95th-percentile TCP speed and jerk during the carry, from a Savitzky--Golay filter (Spearman correlation with the commanded limit: 0.97 for speed, 0.82 for jerk).
+
+\textbf{Noisy demonstrations.} A suboptimal operator draws a skill $s\in[0.3,1]$ and, each with probability $s$, adds drift, overshoot, pauses, a missed grasp and retry, fiddling above the zone, or a detour. Noisy demonstrations still complete the correct intent, and every event is logged.
+
+\textbf{Dataset.} Each layout is used for two intents, each with five clean and two noisy demonstrations, all from the same start, so the scene cannot reveal the intent. Test layouts pair one held-out intent with one seen intent (Table~\ref{tab:data}).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Split & Layouts & Demos & Noisy & Held-out \\
+\midrule
+Train & 100 & 1,400 & 400 & 0 \\
+Val & 10 & 140 & 40 & 0 \\
+Test & 20 & 280 & 80 & 140 \\
+\midrule
+Total & 130 & 1,820 & 520 & 140 \\
+\bottomrule
+\end{tabular}
+\caption{Dataset splits (about 846K control steps in total).}
+\label{tab:data}
+\end{table}
+
+\subsection{Model}
+Figure~\ref{fig:arch} gives an overview; the full model has 1.23\,M parameters.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, align=center, minimum height=1.25cm, text width=2.2cm, font=\small},
+  hl/.style={box, line width=1.2pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+\node[box] (demos) {$K{=}4$ demos\\ \footnotesize 64 tokens each};
+\node[box, right=0.42cm of demos] (enc) {Shared encoder\\ \footnotesize evidence heads\\ + transformer};
+\node[box, right=0.42cm of enc] (lat) {Factored latent\\ \footnotesize source $\cdot$ dest.\\ speed $\cdot$ jerk};
+\node[hl, right=0.42cm of lat] (trust) {Trust\\ \footnotesize agreement $\times$ confidence};
+\node[box, right=0.42cm of trust] (ctx) {Context\\ \footnotesize trust-weighted\\ blocks + totals};
+\node[box, right=0.42cm of ctx] (pol) {Policy\\ \footnotesize causal transformer\\ 16-step chunk};
+\node[box, below=0.5cm of pol, text width=2.2cm, minimum height=0.9cm] (scene) {\footnotesize live scene\\ (robot, cubes, zones)};
+\draw[arr] (demos) -- (enc);
+\draw[arr] (enc) -- (lat);
+\draw[arr] (lat) -- (trust);
+\draw[arr] (trust) -- (ctx);
+\draw[arr] (ctx) -- (pol);
+\draw[arr] (scene) -- (pol);
+\node[box, below=0.5cm of lat, text width=2.2cm, minimum height=0.9cm, dashed] (dec) {\footnotesize Decoders\\ one per block};
+\draw[arr, dashed] (lat) -- (dec);
+\end{tikzpicture}
+\caption{Architecture. Each demonstration is encoded separately into four named blocks; each block has its own decoder (dashed). Trust is computed per demonstration and per factor; the trust-weighted context is passed to a policy that also reads the current scene.}
+\label{fig:arch}
+\end{figure*}
+
+\textbf{Demonstration tokens.} Each demonstration is resampled to 64 tokens of 17 features: gripper height, yaw and width; the commanded position 10 steps ahead relative to the gripper; the commanded yaw and gripper command; time; four \emph{moved} features (each cube's distance from its start); and four \emph{occupied} features (a soft indicator that some cube rests on each zone). No absolute horizontal coordinates are included, so the encoder cannot memorize layouts.
+
+\textbf{Encoder.}\label{sec:encoder} Each intent factor $f$ has an evidence head that reads only its own columns $E_f$: the source head sees only the \emph{moved} features and the destination head only the \emph{occupied} features,
+\begin{equation}
+\ell_{k,f} = W_f \max_t \mathrm{MLP}_f\big(X_k[t,\,E_f]\big) \in \mathbb{R}^4 .
+\end{equation}
+A shared 3-layer transformer (width 128) over all 17 features gives, from a summary token $x_k$, a 2-d speed code, a 2-d jerk code, and a confidence $c_{k,f}=\sigma(w_f^\top x_k)$ per intent factor.
+
+\textbf{Decoders.} Every block has its own decoder. The source and destination decoders map scores to probabilities, $p_{k,f}=\mathrm{softmax}(u+\mathrm{MLP}(u))$ with $u=\log\mathrm{softmax}(\ell_{k,f})$ and a zero-initialized last layer, so each starts as the identity. The speed and jerk decoders ($2\to64\to1$) map their codes to the demonstration's z-scored log speed and log jerk. Intent codes $z_{k,f}$ are one-hot: straight-through Gumbel-softmax samples~\cite{jang2017gumbel} in training, the argmax at evaluation.
+
+\textbf{Trust.} For each intent factor, a confidence-weighted consensus is sharpened so the majority dominates, and each demonstration's trust is its agreement with the consensus times its confidence:
+\begin{equation}
+v_f = \mathrm{norm}\Big(\big(\textstyle\sum_k c_{k,f}\,p_{k,f}\big)^{4}\Big),\quad w_{k,f} = \big(p_{k,f}^\top v_f\big)\, c_{k,f}.
+\end{equation}
+Agreement catches the wrong value of a factor; confidence catches poor execution.
+
+\textbf{Context.} Each intent block is the trust-weighted average of the one-hot codes, with an unnormalized total:
+\begin{equation}
+b_f = \frac{\sum_k w_{k,f}\, z_{k,f}}{\sum_k w_{k,f}}, \qquad \tau_f = \frac{1}{K}\sum_k w_{k,f}.
+\end{equation}
+Speed and jerk blocks are aggregated the same way, weighting each demonstration by its mean trust over the intent factors. For each down-weighted demonstration the model states a reason, e.g.\ ``ignored its destination: it says blue, the others say green''.
+
+\textbf{Policy.} The latent names objects by index, not position, so it is scene-independent. The policy reads 13 tokens: four block tokens (block plus total; 5-d for source and destination, 3-d for speed and jerk), four cube tokens (position relative to the gripper and yaw, 4-d), four zone tokens (relative position, 2-d) and a robot token (gripper position, yaw and width, 5-d), each embedded to width 128. A 3-layer causal transformer outputs a chunk of 16 actions, each a 3-d position offset, a gripper yaw and an open/close logit. The policy executes 8 actions, then replans; when a block is overwritten for the causal test, the current chunk is discarded.
+
+\subsection{Training}
+\textbf{Learning to reject.} Bad demonstrations are injected during training: the number of bad slots is drawn uniformly from $\{0,1,2\}$, each conflicting or noisy, with conflicting demonstrations always outnumbered by the target intent. Clean context demonstrations come from any layout with the same intent.
+
+\textbf{Losses.} With each demonstration's own labels $y_{k,f}$, measured style $y^g_k$ and quality $q_k$ (1 for clean and conflicting, $1-s$ for noisy):
+\begin{align}
+\mathcal{L}_{\text{act}} &= \lVert \hat{a}_{1:4} - a_{1:4} \rVert_1 + 0.1\, \mathrm{BCE}(\hat{a}_5,\, a_5 > 0),\\
+\mathcal{L}_{\text{int}} &= \textstyle\sum_f \mathrm{CE}(\hat z_{k,f},\, y_{k,f}),\\
+\mathcal{L}_{\text{sty}} &= \textstyle\sum_{g} \big|\mathrm{dec}_g(s^g_k) - y^g_k\big| \quad\text{(clean demos)},\\
+\mathcal{L}_{\text{tr}} &= \textstyle\sum_f \mathrm{BCE}(c_{k,f}, q_k) + \mathrm{BCE}\big(w_{k,f},\, \mathbb{1}[y_{k,f}{=}y^\star_f]\, q_k\big),
+\end{align}
+and $\mathcal{L} = \mathcal{L}_{\text{act}} + \mathcal{L}_{\text{int}} + 0.2\,\mathcal{L}_{\text{sty}} + \mathcal{L}_{\text{tr}}$. Each demonstration is decoded against its \emph{own} label, so a conflicting demonstration must be read correctly for trust to reject it.
+
+\textbf{Optimization.} AdamW~\cite{loshchilov2019adamw} (learning rate $3\times10^{-4}$, weight decay $10^{-4}$), 500 warmup steps and cosine decay over 20,000 steps, batches of 64 contexts $\times$ 8 timesteps. Training takes about 17 minutes on one laptop GPU (RTX 4060). We keep the checkpoint with the lowest validation action loss.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/learning_curves.pdf}
+\caption{Validation metrics during training, every 1,000 steps. (a) Predicted action position error with all-clean contexts and with bad demonstrations. (b) Mean trust given to clean, noisy and conflicting demonstrations. (c) Error of the speed and jerk decoders.}
+\label{fig:curves}
+\end{figure*}
+
+\subsection{Evaluation plan}
+\textbf{Closed-loop metrics} on the 20 test layouts: \emph{success rate} (the intended cube resting in the intended zone, with no other cube moved) on held-out intents with a clean context and with 1/4 or 2/4 demonstrations conflicting or noisy (H1); success on held-out vs.\ seen intents (H2); and the \emph{redirect rate} when the destination is overwritten halfway through the carry with the zone that forms a held-out pair (H3; passes if above 0.5, fixed in advance). A hand-coded positive control redirects in 100\% of rollouts and a frozen-latent negative control in 0\%. \textbf{Offline metrics:} per-factor decoding accuracy, trust AUROC (clean vs.\ conflicting, clean vs.\ noisy), and the fractions of wrong factors rejected and right factors kept.
+
+\textbf{Baselines and ablations:} (1) \emph{plain averaging}, our model with trust removed and the context averaged with equal weights; (2) a \emph{flat in-context} policy that fuses demonstrations without factoring; (3) an \emph{oracle filter} that removes bad demonstrations; and (4) an \emph{oracle intent} policy given the true cube and zone.
+
+\section{Preliminary Results}
+\textbf{Data pipeline.} All 1,820 demonstrations were recorded with no failures in 23 minutes on six CPU workers, and pass every validation check (shapes, split separation, held-out placement, success, and labels recomputed from trajectories). Noisy and clean demonstrations are separable on simple statistics (AUC 1.00 on path length), confirming the noise is real but non-trivial.
+
+\textbf{Training.} We trained the model for 20,000 steps. Figure~\ref{fig:curves} shows the validation curves, and Table~\ref{tab:val} the best checkpoint (step 17,000). All four decoders read their factor well: source and destination are decoded perfectly from step 1,000 onward, and speed and jerk are recovered to within about 0.2 standard deviations. Trust separates clean from conflicting demonstrations perfectly and from noisy ones almost perfectly. For every conflicting demonstration, the factor that disagrees with the target is rejected and the factor that agrees is kept, which is the per-factor behavior H1 relies on. Noisy demonstrations keep moderate trust (0.39), as intended: they are down-weighted in proportion to their sloppiness rather than discarded. The action error converges to 0.60\,cm and grows only slightly (0.66\,cm) when bad demonstrations are present.
+
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Validation metric (step 17,000) & Value \\
+\midrule
+Decoded source / destination accuracy & 1.00 / 1.00 \\
+Speed / jerk decoding error (z-score) & 0.18 / 0.22 \\
+AUROC: clean vs.\ conflicting / noisy & 1.00 / 0.996 \\
+Trust: clean / conflicting / noisy & 0.99 / 0.02 / 0.39 \\
+Wrong factors rejected / right kept & 1.00 / 1.00 \\
+Correct context intent, with bad demos & 1.00 \\
+Action position error, clean / bad (cm) & 0.60 / 0.66 \\
+\bottomrule
+\end{tabular}
+\caption{Validation results of the best checkpoint.}
+\label{tab:val}
+\end{table}
+
+\textbf{Held-out intents (offline).} On the test split, the encoder decodes the source and destination of all 140 held-out demonstrations correctly. The previous encoder, whose intent heads read the whole demonstration, misread 7 of 140, five of them yellow$\to$green read as cyan, because motion habits learned from training intents outvoted the zone evidence. Restricting each head to its own evidence removed every misread, which is early support for H2.
+
+\textbf{First closed-loop rollout.} With a hand-built yellow$\to$green context (a held-out intent: two clean demonstrations, one with drift and a detour, and one that moves yellow to \emph{blue}), the model trusted the clean demonstrations (cube 1.00, zone 0.98), gave the sloppy one 0.55, and rejected only the destination of the conflicting one (cube 1.00, zone 0.02), stating: ``ignored its destination: it says blue, the others say green''. The rollout succeeded, though slowly (step 950 of 1,200) on a scene with the cube near the edge of the reach band.
+
+\textbf{Closed-loop task success.} Executed in simulation on the test layouts, the trained model reaches an \textbf{overall task success of 60\%} (10 rollouts; 5 conditions). This is well below the offline metrics, which are near perfect: reading the intent correctly is necessary but not sufficient for completing the task. To tell intent errors from execution errors, we will break failures down by outcome (never carried, wrong zone, dropped or not released) and by condition (clean, conflicting, noisy; held-out vs.\ seen).
+
+\textbf{Lessons from earlier versions.} The pipeline did not work on the first attempt, and the negative results shaped the current design. The first policy reached 0\% success. After changes to the policy's object inputs, success rose to 5--25\%, but in 8 of 8 traced rollouts the gripper closed on the right cube and never released. Predicting action chunks fixed the stalls: an evaluation of that earlier version reached 80\% success (16/20) on held-out intents with a clean context, and 80\% with one conflicting demonstration. The causal test has not yet passed for any learned version: an early version redirected in only 10\% of rollouts. These results moved us to action chunking, to replanning immediately after an overwrite, and to the evidence heads.
+
+\section{Remaining Plan}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{5.1cm}l}
+\toprule
+Task & Owner \\
+\midrule
+Per-condition breakdown and failure analysis & Jack \\
+Causal intervention test & Ayush \\
+Plain-averaging ablation and flat baseline & Ayush \\
+Oracle-filter and oracle-intent comparators & Tristan \\
+Final report, figures and videos & Krishna
+\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Per-condition breakdown and failure analysis.} We will run closed-loop rollouts on all 20 test layouts for each condition: clean context, one or two conflicting demonstrations, and one or two noisy demonstrations, on both held-out and seen intents. We will sort each failed rollout into one outcome: never carried, wrong cube, wrong zone, dropped, or not released. We will also log the decoded context intent for each rollout. This shows whether a failure comes from the intent (the latent is wrong) or from execution (the latent is right but the policy fails). The analysis tests H1 and H2 directly and explains the gap between near-perfect offline metrics and 60\% closed-loop success.
+
+\textbf{Causal intervention test.} During each test rollout, we will overwrite the destination block with a new zone halfway through the carry. The new zone forms a held-out pair with the carried cube. The policy then discards its current action chunk and replans. We will measure the redirect rate, which is the fraction of rollouts that place the cube in the new zone. The test passes if the rate is above 0.5. We will also run the hand-coded positive control (expected 100\%) and the frozen-latent negative control (expected 0\%) to confirm that the test measures what it should. This task tests H3.
+
+\textbf{Plain-averaging ablation and flat baseline.} The plain-averaging ablation keeps our model but removes trust, so all context demonstrations get equal weight. The flat in-context baseline encodes and fuses the demonstrations into one unstructured embedding, with no factored blocks. We will train both on the same data and run the same evaluation as for our model. Plain averaging isolates the effect of per-factor trust (H1). The flat baseline isolates the effect of factoring (H1 and H2).
+
+\textbf{Oracle-filter and oracle-intent comparators.} The oracle filter removes every bad demonstration from the context before encoding. This gives an upper bound on the robustness that trust can reach. The oracle-intent policy gets the true cube and zone directly and skips the encoder. This gives an upper bound on execution success when the intent is known exactly. Together, the two oracles show how much of the remaining failure comes from trust, how much from intent decoding, and how much from the low-level policy.
+
+\textbf{Final report, figures and videos.} We will collect the results of all tasks into the final report. The report will include success tables per condition, the failure breakdown, the redirect rates and controls, and the baseline comparisons. We will make figures for these results and record rollout videos. The videos will show a successful rejection of a bad demonstration, a held-out intent, and a mid-carry redirect. If a hypothesis fails, for example H3, the report will state this as a negative result.
+
+\textbf{Biggest risk.} The causal test (H3) has never passed with a learned model. Chunked replanning and discarding the plan on overwrite should help, but this is untested. \textbf{Fallback:} our recorder already supports \emph{redirect} demonstrations, in which the expert changes destination mid-carry; we would record a redirect dataset and retrain with this counterfactual supervision. If the test still fails, we will report it as a negative result. A secondary risk is slow or failed grasps for cubes near the edge of the reach band, which we will track separately in the evaluation.
+
+\begin{thebibliography}{99}\small
+\bibitem{duan2017oneshot} Y.~Duan et al. One-shot imitation learning. In \emph{NeurIPS}, 2017.
+\bibitem{fu2024icrt} L.~Fu et al. In-context imitation learning via next-token prediction. \emph{arXiv:2408.15980}, 2024.
+\bibitem{jiang2023vima} Y.~Jiang et al. VIMA: General robot manipulation with multimodal prompts. In \emph{ICML}, 2023.
+\bibitem{wu2019imperfect} Y.-H. Wu, N.~Charoenphakdee, H.~Bao, V.~Tangkaratt, and M.~Sugiyama. Imitation learning from imperfect demonstration. In \emph{ICML}, 2019.
+\bibitem{zhang2021cail} S.~Zhang, Z.~Cao, D.~Sadigh, and Y.~Sui. Confidence-aware imitation learning from demonstrations with varying optimality. In \emph{NeurIPS}, 2021.
+\bibitem{higgins2017beta} I.~Higgins et al. $\beta$-VAE: Learning basic visual concepts with a constrained variational framework. In \emph{ICLR}, 2017.
+\bibitem{zhao2023act} T.~Z. Zhao, V.~Kumar, S.~Levine, and C.~Finn. Learning fine-grained bimanual manipulation with low-cost hardware. In \emph{RSS}, 2023.
+\bibitem{jang2017gumbel} E.~Jang, S.~Gu, and B.~Poole. Categorical reparameterization with Gumbel-softmax. In \emph{ICLR}, 2017.
+\bibitem{tao2024maniskill3} S.~Tao et al. ManiSkill3: GPU parallelized robotics simulation and rendering for generalizable embodied AI. \emph{arXiv:2410.00425}, 2024.
+\bibitem{berscheid2021ruckig} L.~Berscheid and T.~Kr\"oger. Jerk-limited real-time trajectory generation with arbitrary target states. In \emph{RSS}, 2021.
+\bibitem{loshchilov2019adamw} I.~Loshchilov and F.~Hutter. Decoupled weight decay regularization. In \emph{ICLR}, 2019.
+\end{thebibliography}
+
+\end{document}

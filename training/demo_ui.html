@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Playground</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1f2328; --muted: #6a6f76; --line: #e2dfd8;
+    --accent: #2f6fde; --good: #1f8a4c; --bad: #c2412d; --table: #ecdfc8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .setup { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .setup { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: auto; display: block; border-radius: 8px; cursor: crosshair; touch-action: manipulation; }
+  .where { display: flex; gap: 8px; margin: 0 0 10px; }
+  .where button { flex: 1; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  select, input[type=number] { width: 100%; padding: 7px 8px; font: inherit; border: 1px solid var(--line);
+                               border-radius: 6px; background: #fff; color: var(--ink); }
+  input[type=range] { width: 100%; }
+  button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line);
+           background: #fff; color: var(--ink); cursor: pointer; }
+  button.on { border-color: var(--accent); background: #eaf1fd; color: var(--accent); font-weight: 600; }
+  button.run { width: 100%; margin-top: 16px; background: var(--accent); color: #fff; border-color: var(--accent);
+               font-weight: 600; padding: 10px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 99px; background: #f0ede6; color: var(--muted); }
+  .status { margin-top: 10px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .status.error { color: var(--bad); }
+  .row { display: flex; justify-content: space-between; gap: 8px; }
+  #results { margin-top: 16px; display: none; }
+  .headline { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-bottom: 14px; }
+  .headline div b { display: block; font-size: 18px; }
+  .ok { color: var(--good); } .no { color: var(--bad); }
+  video { width: 100%; border-radius: 8px; background: #000; display: block; }
+  .demos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  @media (max-width: 700px) { .demos { grid-template-columns: 1fr; } }
+  .demo { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .demo.badd { border-color: #f0c9c1; background: #fffaf8; }
+  .demo h3 { font-size: 14px; margin: 0 0 6px; }
+  .bars { display: grid; grid-template-columns: 44px 1fr 38px; gap: 4px 8px; align-items: center; font-size: 12px; margin: 6px 0; }
+  .bar { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  .reason { font-size: 13px; margin: 4px 0 8px; }
+  img.paths { width: 100%; margin-top: 16px; border-radius: 8px; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Context playground</h1>
+  <p class="sub">Place the cube and its target zone, choose how many of the 4 demos are corrupted, and see what the model does.</p>
+
+  <section class="setup">
+    <div class="card">
+      <div class="where">
+        <span class="hint" style="margin:0;align-self:center">Click places:</span>
+        <button id="placeCube" class="on">Cube start</button>
+        <button id="placeZone">Target zone</button>
+        <button id="placeNew" hidden>New zone</button>
+      </div>
+      <canvas id="table" width="560" height="380" aria-label="Top-down view of the table"></canvas>
+      <p class="hint" id="coords"></p>
+      <p class="hint">Seen from above; the robot is below the picture. Only the green area is reachable. The other cubes and zones are placed at random around your picks.</p>
+    </div>
+
+    <div class="card">
+      <h2>Task</h2>
+      <div class="row">
+        <div style="flex:1"><label for="cube">Cube</label><select id="cube"></select></div>
+        <div style="flex:1"><label for="zone">Target zone</label><select id="zone"></select></div>
+      </div>
+      <p class="hint" id="pairNote"></p>
+
+      <h2 style="margin-top:18px">Mid-way test</h2>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:0">
+        <input type="checkbox" id="switchOn"> Switch the target zone halfway through the carry
+      </label>
+      <div id="switchBox" hidden>
+        <label for="switchZone">Switch to zone</label>
+        <select id="switchZone"></select>
+        <p class="hint">Once the cube is lifted and halfway there, the model's zone slot is overwritten with this zone. Click "New zone" to place it.</p>
+      </div>
+
+      <h2 style="margin-top:18px">Demos</h2>
+      <label for="corrupted">Corrupted demos (out of 4)</label>
+      <input id="corrupted" type="number" min="0" max="4" value="1">
+      <label for="kind">Corruption type</label>
+      <select id="kind">
+        <option value="wrong zone">Wrong zone: right cube, other zone</option>
+        <option value="wrong cube">Wrong cube: other cube, right zone</option>
+        <option value="sloppy">Sloppy: right task, done badly</option>
+      </select>
+      <label for="scenes">Demo scenes</label>
+      <select id="scenes">
+        <option value="random">Each demo in its own random scene</option>
+        <option value="same">All demos in my scene</option>
+      </select>
+      <button class="run" id="run" disabled>Run</button>
+      <div class="status" id="status">Starting the simulator…</div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="card">
+      <h2>1. The 4 demos given to the model</h2>
+      <p class="hint" id="rSeed" style="margin-top:0"></p>
+      <div class="demos" id="rDemos"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>2. What the model did in your scene</h2>
+      <div class="headline">
+        <div><span class="tag">target</span><b id="rTarget"></b></div>
+        <div><span class="tag">model picked</span><b id="rPicked"></b></div>
+        <div id="rSwitchBox"><span class="tag">mid-way switch</span><b id="rSwitch"></b></div>
+        <div><span class="tag">outcome</span><b id="rOutcome"></b></div>
+      </div>
+      <video id="rVideo" controls autoplay muted loop playsinline></video>
+      <img class="paths" id="rPaths" alt="Gripper paths seen from above for each demo and the model">
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const canvas = $("table"), ctx = canvas.getContext("2d");
+const PAD = 0.03, SCALE = 1000;
+let info = null, mode = "cube", lastScene = null, polling = null;
+const picks = { cube: [-0.10, 0.12], zone: [0.02, -0.12], newZone: [0.05, 0.12] };
+const switching = () => $("switchOn").checked;
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function toScreen(x, y) {
+  return [(info.region.y[1] + PAD - y) * SCALE, (info.region.x[1] + PAD - x) * SCALE];
+}
+function toTable(sx, sy) {
+  return [info.region.x[1] + PAD - sy / SCALE, info.region.y[1] + PAD - sx / SCALE];
+}
+function inRegion([x, y]) {
+  const r = info.region, d = Math.hypot(x - r.base[0], y - r.base[1]);
+  return x >= r.x[0] && x <= r.x[1] && y >= r.y[0] && y <= r.y[1] && d >= r.reach[0] && d <= r.reach[1];
+}
+function problem() {
+  if (!inRegion(picks.cube)) return "Move the cube into the green area.";
+  if (!inRegion(picks.zone)) return "Move the zone into the green area.";
+  if (gap(picks.cube, picks.zone) < info.region.min_gap)
+    return `The cube and the zone must be at least ${(info.region.min_gap * 100).toFixed(1)} cm apart.`;
+  if (switching()) {
+    if (!inRegion(picks.newZone)) return "Move the new zone into the green area.";
+    if (gap(picks.newZone, picks.zone) < info.region.min_zone_gap)
+      return `The two zones must be at least ${(info.region.min_zone_gap * 100).toFixed(1)} cm apart.`;
+    if (gap(picks.newZone, picks.cube) < info.region.min_gap)
+      return `The cube and the new zone must be at least ${(info.region.min_gap * 100).toFixed(1)} cm apart.`;
+  }
+  return null;
+}
+
+function setupCanvas() {
+  const r = info.region;
+  canvas.width = Math.round((r.y[1] - r.y[0] + 2 * PAD) * SCALE);
+  canvas.height = Math.round((r.x[1] - r.x[0] + 2 * PAD) * SCALE);
+}
+
+function square(x, y, half, yaw, fill, stroke, alpha) {
+  const [sx, sy] = toScreen(x, y);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy);
+  ctx.rotate(-yaw);
+  ctx.fillStyle = fill;
+  ctx.fillRect(-half * SCALE, -half * SCALE, 2 * half * SCALE, 2 * half * SCALE);
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.strokeRect(-half * SCALE, -half * SCALE, 2 * half * SCALE, 2 * half * SCALE); }
+  ctx.restore();
+}
+function label(x, y, text, dy) {
+  const [sx, sy] = toScreen(x, y);
+  ctx.font = "600 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)";
+  ctx.strokeText(text, sx, sy + dy); ctx.fillStyle = "#1f2328"; ctx.fillText(text, sx, sy + dy);
+}
+
+function draw() {
+  const r = info.region, cube = +$("cube").value, zone = +$("zone").value;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#ecdfc8"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const [x0, y0] = toScreen(r.x[1], r.y[1]), [x1, y1] = toScreen(r.x[0], r.y[0]);
+  const [bx, by] = toScreen(r.base[0], r.base[1]);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+  ctx.beginPath();
+  ctx.arc(bx, by, r.reach[1] * SCALE, 0, 2 * Math.PI);
+  ctx.arc(bx, by, r.reach[0] * SCALE, 0, 2 * Math.PI, true);
+  ctx.fillStyle = "rgba(46, 150, 80, .22)"; ctx.fill();
+  ctx.strokeStyle = "rgba(46, 150, 80, .7)"; ctx.setLineDash([5, 4]); ctx.stroke();
+  ctx.restore();
+  ctx.setLineDash([]);
+
+  const newZone = switching() ? +$("switchZone").value : -1;
+  if (lastScene) {
+    lastScene.zone_xy.forEach(([x, y], j) => { if (j !== zone && j !== newZone) square(x, y, r.zone_half, 0, info.zones[j].color, null, .3); });
+    lastScene.cube_xy.forEach(([x, y], i) => { if (i !== cube) square(x, y, r.cube_half, lastScene.cube_yaw[i], info.cubes[i].color, "#555", .3); });
+  }
+  const [zx, zy] = toScreen(...picks.zone), [cx, cy] = toScreen(...picks.cube);
+  ctx.strokeStyle = "rgba(31,35,40,.55)"; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(zx, zy); ctx.stroke(); ctx.setLineDash([]);
+  if (newZone >= 0) {
+    const [nx, ny] = toScreen(...picks.newZone);
+    ctx.strokeStyle = "#2f6fde"; ctx.setLineDash([3, 4]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo((cx + zx) / 2, (cy + zy) / 2); ctx.lineTo(nx, ny); ctx.stroke(); ctx.setLineDash([]);
+    square(...picks.newZone, r.zone_half, 0, info.zones[newZone].color, mode === "newZone" ? "#2f6fde" : null, 1);
+    label(...picks.newZone, `${info.zones[newZone].name} zone (switch to)`, r.zone_half * SCALE + 15);
+  }
+  square(...picks.zone, r.zone_half, 0, info.zones[zone].color, mode === "zone" ? "#2f6fde" : null, 1);
+  square(...picks.cube, r.cube_half, 0, info.cubes[cube].color, mode === "cube" ? "#2f6fde" : "#222", 1);
+  label(...picks.zone, `${info.zones[zone].name} zone (end)`, r.zone_half * SCALE + 15);
+  label(...picks.cube, `${info.cubes[cube].name} cube (start)`, -r.cube_half * SCALE - 8);
+
+  ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#6a6f76"; ctx.textAlign = "center";
+  ctx.fillText("robot this way ↓", canvas.width / 2, canvas.height - 6);
+
+  const cm = (v) => (v * 100).toFixed(1);
+  $("coords").textContent = `Cube start: ${cm(picks.cube[0])}, ${cm(picks.cube[1])} cm · Zone: ${cm(picks.zone[0])}, ${cm(picks.zone[1])} cm`
+    + (newZone >= 0 ? ` · New zone: ${cm(picks.newZone[0])}, ${cm(picks.newZone[1])} cm` : "") + " (x forward, y left)";
+  const held = info.held_out.some(([c, z]) => c === info.cubes[cube].name && z === info.zones[zone].name);
+  $("pairNote").textContent = held ? "Held-out pair: the model never saw this task in training." : "Seen in training.";
+  refreshRun();
+}
+
+function refreshRun() {
+  const issue = info && problem();
+  const running = polling !== null;
+  $("run").disabled = !info || !info.ready || running || !!issue;
+  if (!running && info && info.ready) setStatus(issue || "Ready.", !!issue);
+}
+function setStatus(text, error) { $("status").textContent = text; $("status").className = "status" + (error ? " error" : ""); }
+
+function setMode(next) {
+  mode = next;
+  $("placeCube").classList.toggle("on", mode === "cube");
+  $("placeZone").classList.toggle("on", mode === "zone");
+  $("placeNew").classList.toggle("on", mode === "newZone");
+  draw();
+}
+
+function fillSwitchZones() {
+  const cube = info.cubes[+$("cube").value].name, zone = +$("zone").value, current = +$("switchZone").value;
+  const options = info.zones.map((z, j) => j).filter((j) => j !== zone);
+  const heldOut = options.find((j) => info.held_out.some(([c, z]) => c === cube && z === info.zones[j].name));
+  $("switchZone").innerHTML = options.map((j) => `<option value="${j}">${info.zones[j].name}</option>`).join("");
+  $("switchZone").value = options.includes(current) ? current : (heldOut !== undefined ? heldOut : options[0]);
+}
+
+canvas.addEventListener("click", (event) => {
+  if (!info) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = (event.clientX - rect.left) * canvas.width / rect.width;
+  const sy = (event.clientY - rect.top) * canvas.height / rect.height;
+  picks[mode] = toTable(sx, sy);
+  if (mode === "cube") setMode("zone");
+  else if (mode === "zone" && switching()) setMode("newZone");
+  else draw();
+});
+$("placeCube").onclick = () => setMode("cube");
+$("placeZone").onclick = () => setMode("zone");
+$("placeNew").onclick = () => setMode("newZone");
+["cube", "zone"].forEach((id) => $(id).addEventListener("change", () => { fillSwitchZones(); draw(); }));
+$("switchZone").addEventListener("change", draw);
+$("switchOn").addEventListener("change", () => {
+  $("switchBox").hidden = $("placeNew").hidden = !switching();
+  setMode(switching() ? "newZone" : (mode === "newZone" ? "zone" : mode));
+});
+
+$("run").onclick = async () => {
+  const corrupted = Math.max(0, Math.min(4, Math.round(+$("corrupted").value || 0)));
+  $("corrupted").value = corrupted;
+  const body = {
+    cube: info.cubes[+$("cube").value].name, zone: info.zones[+$("zone").value].name,
+    cube_xy: picks.cube, zone_xy: picks.zone, corrupted,
+    switch: switching() ? { zone: info.zones[+$("switchZone").value].name, zone_xy: picks.newZone } : null, kind: $("kind").value, scenes: $("scenes").value,
+  };
+  const response = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await response.json();
+  if (!response.ok) { setStatus(data.error, true); return; }
+  setStatus("Starting…");
+  polling = setInterval(() => poll(data.job), 1000);
+  refreshRun();
+};
+
+async function poll(job) {
+  const data = await (await fetch(`/status?job=${job}`)).json();
+  if (data.state === "queued" || data.state === "running") { setStatus(data.log + " …"); return; }
+  clearInterval(polling); polling = null;
+  if (data.state === "error") { setStatus(data.error, true); refreshRun(); return; }
+  show(data.result);
+  refreshRun();
+  setStatus(`Done. ${data.result.outcome}`);
+}
+
+function bar(name, value) {
+  const color = value >= 0.5 ? "var(--good)" : "var(--bad)";
+  return `<span>${name}</span><div class="bar"><i style="width:${Math.max(2, value * 100)}%;background:${color}"></i></div><span>${value.toFixed(2)}</span>`;
+}
+const pretty = (intent) => intent.replace("->", " → ");
+
+function show(result) {
+  lastScene = result.scene;
+  draw();
+  $("results").style.display = "block";
+  $("rTarget").textContent = pretty(result.target) + (result.held_out ? " (held-out)" : "");
+  $("rPicked").innerHTML = `<span class="${result.picked_right ? "ok" : "no"}">${pretty(result.picked)}</span>`;
+  $("rOutcome").innerHTML = `<span class="${result.success ? "ok" : "no"}">${result.outcome}</span>`;
+  const sw = result.switch;
+  $("rSwitchBox").hidden = !sw;
+  if (sw) $("rSwitch").textContent = sw.step === null ? `to ${sw.zone}: never happened`
+    : `to ${sw.zone} at step ${sw.step} (zone slot now reads ${sw.picked_after})`;
+  $("rVideo").src = result.rollout_video;
+  $("rPaths").src = result.paths;
+  $("rDemos").innerHTML = result.demos.map((d) => `
+    <div class="demo ${d.good ? "" : "badd"}">
+      <h3>Demo ${d.index} · ${d.good ? '<span class="ok">good</span>' : `<span class="no">${d.label}</span>`} · ${pretty(d.intent)}</h3>
+      <div class="bars">${bar("cube", d.trust.source)}${bar("zone", d.trust.destination)}</div>
+      <p class="reason">Model: ${d.reason}${d.noise.length ? ` <span class="tag">${d.noise.join(", ")}</span>` : ""}</p>
+      <video src="${d.video}" controls muted loop playsinline preload="metadata"></video>
+    </div>`).join("");
+  $("rSeed").textContent = `Trust bars show how much the model believed each demo about the cube and the zone (red = below 0.5, rejected). Seed ${result.seed}.`;
+  $("results").scrollIntoView({ behavior: "smooth" });
+}
+
+async function waitUntilReady() {
+  const latest = await (await fetch("/info")).json();
+  info.ready = latest.ready;
+  if (latest.error) { setStatus(`The simulator failed to start: ${latest.error}`, true); return; }
+  if (!latest.ready) { setStatus("Starting the simulator…"); setTimeout(waitUntilReady, 1500); return; }
+  refreshRun();
+}
+
+async function start() {
+  info = await (await fetch("/info")).json();
+  $("cube").innerHTML = info.cubes.map((c, i) => `<option value="${i}">${c.name}</option>`).join("");
+  $("zone").innerHTML = info.zones.map((z, j) => `<option value="${j}">${z.name}</option>`).join("");
+  $("cube").value = 1; $("zone").value = 1;
+  fillSwitchZones();
+  setupCanvas();
+  draw();
+  waitUntilReady();
+}
+start();
+</script>
+</body>
+</html>

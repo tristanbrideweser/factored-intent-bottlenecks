@@ -1,0 +1,131 @@
+{
+  "seed": 776496,
+  "target": "magenta->blue",
+  "held_out": false,
+  "picked": "magenta->blue",
+  "picked_right": true,
+  "success": false,
+  "outcome": "failed: the magenta cube ended on green zone",
+  "scene": {
+    "cube_xy": [
+      [
+        0.043938938264210414,
+        0.020260826557761458
+      ],
+      [
+        -0.18205764378465447,
+        -0.09186273679372486
+      ],
+      [
+        -0.023191464172610782,
+        0.17167095115681236
+      ],
+      [
+        -0.00427151590383873,
+        -0.05728963955789945
+      ]
+    ],
+    "cube_yaw": [
+      0.1958329677741193,
+      -0.19826956778240623,
+      -0.5498400943575451,
+      0.29082391457892176
+    ],
+    "zone_xy": [
+      [
+        0.004880871341048337,
+        -0.1558354755784061
+      ],
+      [
+        0.0873985982457332,
+        0.1906823758860997
+      ],
+      [
+        -0.08093182887972372,
+        0.0010005192248591643
+      ],
+      [
+        -0.12703053197112119,
+        0.15895047991987543
+      ]
+    ],
+    "meta": {}
+  },
+  "rollout_video": "/files/20261207-173136-776496/model_rollout.mp4",
+  "paths": "/files/20261207-173136-776496/paths_top_down.png",
+  "demos": [
+    {
+      "index": 1,
+      "label": "good",
+      "good": true,
+      "intent": "magenta->blue",
+      "steps": 528,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.988
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-173136-776496/demo_1.mp4"
+    },
+    {
+      "index": 2,
+      "label": "good",
+      "good": true,
+      "intent": "magenta->blue",
+      "steps": 349,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.988
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-173136-776496/demo_2.mp4"
+    },
+    {
+      "index": 3,
+      "label": "good",
+      "good": true,
+      "intent": "magenta->blue",
+      "steps": 379,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.988
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-173136-776496/demo_3.mp4"
+    },
+    {
+      "index": 4,
+      "label": "bad: wrong zone",
+      "good": false,
+      "intent": "magenta->black",
+      "steps": 400,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.012
+      },
+      "reason": "ignored its destination: it says black, the others say blue",
+      "noise": [],
+      "video": "/files/20261207-173136-776496/demo_4.mp4"
+    }
+  ],
+  "request": {
+    "cube": 2,
+    "zone": 0,
+    "cube_xy": [
+      -0.023191464172610782,
+      0.17167095115681236
+    ],
+    "zone_xy": [
+      0.004880871341048337,
+      -0.1558354755784061
+    ],
+    "corrupted": 1,
+    "kind": "wrong zone",
+    "scenes": "random",
+    "seed": 776496
+  },
+  "checkpoint": "/home/heavya/ilr/cs59300-ilr-project/outputs/training/factored/best.pt"
+}

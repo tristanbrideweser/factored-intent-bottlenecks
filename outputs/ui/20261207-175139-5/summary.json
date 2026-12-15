@@ -1,0 +1,131 @@
+{
+  "seed": 5,
+  "target": "yellow->green",
+  "held_out": true,
+  "picked": "yellow->green",
+  "picked_right": true,
+  "success": true,
+  "outcome": "success at step 435 (8.7 s)",
+  "scene": {
+    "cube_xy": [
+      [
+        0.02394995652049839,
+        0.13975729277776489
+      ],
+      [
+        -0.1,
+        0.12
+      ],
+      [
+        -0.19266141041949394,
+        0.03883142906487802
+      ],
+      [
+        0.0047344563618742785,
+        0.24281220140209442
+      ]
+    ],
+    "cube_yaw": [
+      -0.3784086106734968,
+      0.4751609962378138,
+      0.5819534722015638,
+      0.6640535407398189
+    ],
+    "zone_xy": [
+      [
+        -0.13384987029138357,
+        0.20930545396896078
+      ],
+      [
+        0.02,
+        -0.12
+      ],
+      [
+        0.04509051407370099,
+        0.009208993936471621
+      ],
+      [
+        -0.10502383949560898,
+        -0.1561393856693742
+      ]
+    ],
+    "meta": {}
+  },
+  "rollout_video": "/files/20261207-175139-5/model_rollout.mp4",
+  "paths": "/files/20261207-175139-5/paths_top_down.png",
+  "demos": [
+    {
+      "index": 1,
+      "label": "good",
+      "good": true,
+      "intent": "yellow->green",
+      "steps": 362,
+      "trust": {
+        "source": 1.0,
+        "destination": 1.0
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-175139-5/demo_1.mp4"
+    },
+    {
+      "index": 2,
+      "label": "good",
+      "good": true,
+      "intent": "yellow->green",
+      "steps": 396,
+      "trust": {
+        "source": 1.0,
+        "destination": 1.0
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-175139-5/demo_2.mp4"
+    },
+    {
+      "index": 3,
+      "label": "good",
+      "good": true,
+      "intent": "yellow->green",
+      "steps": 418,
+      "trust": {
+        "source": 1.0,
+        "destination": 1.0
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-175139-5/demo_3.mp4"
+    },
+    {
+      "index": 4,
+      "label": "good",
+      "good": true,
+      "intent": "yellow->green",
+      "steps": 351,
+      "trust": {
+        "source": 1.0,
+        "destination": 1.0
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-175139-5/demo_4.mp4"
+    }
+  ],
+  "request": {
+    "cube": 1,
+    "zone": 1,
+    "cube_xy": [
+      -0.1,
+      0.12
+    ],
+    "zone_xy": [
+      0.02,
+      -0.12
+    ],
+    "corrupted": 0,
+    "kind": "wrong zone",
+    "scenes": "random",
+    "seed": 5
+  },
+  "checkpoint": "/home/heavya/ilr/cs59300-ilr-project/outputs/training/factored/best.pt"
+}

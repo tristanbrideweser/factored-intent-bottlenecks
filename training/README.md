@@ -47,6 +47,18 @@ python -m training.custom_context outputs/training/factored/best.pt
 The videos show each demo's trust and the model's stated reason. They're saved next to
 the checkpoint.
 
+## 5. Try your own context in the browser
+
+```bash
+python -m training.demo_ui
+```
+
+Open http://localhost:8765, click where the cube starts and where its target zone is,
+choose how many of the 4 demos are corrupted (wrong zone, wrong cube or sloppy), and press
+Run. A run takes about 40 seconds. It records the demos, runs the model in your scene, and
+shows each demo's trust, the model's reason, and videos of everything. Runs are saved
+to `outputs/ui/`.
+
 ## What's in here
 
 | File | Contents |

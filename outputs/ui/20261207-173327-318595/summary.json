@@ -1,0 +1,131 @@
+{
+  "seed": 318595,
+  "target": "yellow->blue",
+  "held_out": false,
+  "picked": "yellow->blue",
+  "picked_right": true,
+  "success": true,
+  "outcome": "success at step 308 (6.2 s)",
+  "scene": {
+    "cube_xy": [
+      [
+        0.08751115378131014,
+        -0.22771520862874328
+      ],
+      [
+        -0.023191464172610782,
+        0.17167095115681236
+      ],
+      [
+        -0.14750488491196578,
+        0.2189865537345818
+      ],
+      [
+        0.03285465336834076,
+        0.2457280288005913
+      ]
+    ],
+    "cube_yaw": [
+      0.0077486330955890415,
+      0.7398640168950117,
+      -0.16744621509831203,
+      0.0821386906406083
+    ],
+    "zone_xy": [
+      [
+        0.004880871341048337,
+        -0.1558354755784061
+      ],
+      [
+        0.10180984758749939,
+        -0.05842179935908348
+      ],
+      [
+        -0.07677441899051694,
+        0.07569996112852428
+      ],
+      [
+        -0.14395097050504757,
+        -0.15849460068436466
+      ]
+    ],
+    "meta": {}
+  },
+  "rollout_video": "/files/20261207-173327-318595/model_rollout.mp4",
+  "paths": "/files/20261207-173327-318595/paths_top_down.png",
+  "demos": [
+    {
+      "index": 1,
+      "label": "good",
+      "good": true,
+      "intent": "yellow->blue",
+      "steps": 444,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.988
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-173327-318595/demo_1.mp4"
+    },
+    {
+      "index": 2,
+      "label": "good",
+      "good": true,
+      "intent": "yellow->blue",
+      "steps": 360,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.988
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-173327-318595/demo_2.mp4"
+    },
+    {
+      "index": 3,
+      "label": "good",
+      "good": true,
+      "intent": "yellow->blue",
+      "steps": 404,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.988
+      },
+      "reason": "trusted",
+      "noise": [],
+      "video": "/files/20261207-173327-318595/demo_3.mp4"
+    },
+    {
+      "index": 4,
+      "label": "bad: wrong zone",
+      "good": false,
+      "intent": "yellow->green",
+      "steps": 297,
+      "trust": {
+        "source": 1.0,
+        "destination": 0.012
+      },
+      "reason": "ignored its destination: it says green, the others say blue",
+      "noise": [],
+      "video": "/files/20261207-173327-318595/demo_4.mp4"
+    }
+  ],
+  "request": {
+    "cube": 1,
+    "zone": 0,
+    "cube_xy": [
+      -0.023191464172610782,
+      0.17167095115681236
+    ],
+    "zone_xy": [
+      0.004880871341048337,
+      -0.1558354755784061
+    ],
+    "corrupted": 1,
+    "kind": "wrong zone",
+    "scenes": "random",
+    "seed": 318595
+  },
+  "checkpoint": "/home/heavya/ilr/cs59300-ilr-project/outputs/training/factored/best.pt"
+}
