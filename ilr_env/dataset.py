@@ -7,7 +7,7 @@ A dataset is a directory:
                          "status" is "complete" only after collection finished
       manifest.jsonl     one JSON line of metadata per demo
       demos/<demo_id>.npz           per-step arrays for one demo
-      demos/<demo_id>.<camera>.mp4  one video per camera, frame t = obs[t]
+      demos/<demo_id>.<camera>.mp4  one video per camera, frame t = obs[t]; only with `collect.py --images`
 
 `write_demo` is used by scripts/collect.py; `load_manifest`, `load_demo` and
 `load_video` are what a training loader needs. Nothing else should read or

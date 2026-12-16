@@ -3,8 +3,8 @@
 `PickPlace4x4-v1` observations (obs_mode="state", 61 numbers) are in the world
 (table) frame. Actions, labels and most recorded arrays are in the robot-base
 frame, which is the world frame shifted by the base position (the base is not
-rotated). Both the recorder and the deployed policy should use `split_obs` and
-`obs_to_base` so the conversion is defined in exactly one place.
+rotated). Both the recorder and the trained policy use `obs_to_base`, so the
+conversion is defined in exactly one place.
 """
 
 from __future__ import annotations

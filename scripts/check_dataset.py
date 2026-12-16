@@ -1,6 +1,6 @@
 """Validates a recorded dataset and prints its statistics.
 
-    python scripts/check_dataset.py outputs/datasets/pilot
+    python scripts/check_dataset.py outputs/datasets/pilot_v3
 
 Checks (exits with code 1 if any fails):
   - collection finished (info.json status "complete")

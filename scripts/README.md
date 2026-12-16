@@ -1,9 +1,28 @@
 # Data collection and demonstration format
 
-**Status:** settled, 2026-11-03. The pilot dataset `pilot_v3` (format v3,
-1,820 demos, state only) was recorded with this pipeline and the model was
-trained on it. The [decisions](#decisions-r1-r11) below record how each review
-item was settled.
+How the demonstrations for the [final report](../paper/README.md) were recorded,
+and what is in them. The dataset is `pilot_v3` (format v3, state only): all
+training and evaluation used it. The [decisions](#decisions-r1-r11) at the end
+list the design choices.
+
+| Split | Layouts | Demos | Noisy | Held-out | Intents |
+|---|---|---|---|---|---|
+| Train | 100 | 1,400 | 400 | 0 | 12 |
+| Val | 10 | 140 | 40 | 0 | 12 |
+| Test | 20 | 280 | 80 | 140 | 16 |
+| **Total** | **130** | **1,820** | **520** | **140** | |
+
+| Script | What it does |
+|---|---|
+| `smoke_test.py` | Checks that ManiSkill and the environment work on this machine |
+| `render_env.py` | Shows layouts in a viewer or as image sheets |
+| `run_expert.py` | Benchmarks the scripted expert on every intent |
+| `collect.py` | Records a dataset |
+| `check_dataset.py` | Validates a dataset and prints its statistics |
+| `style_check.py` | Checks the speed and jerk labels against the commanded style |
+| `noise_check.py` | Compares noisy demos with clean ones |
+| `intervention_check.py` | Runs the causal test's hand-coded controls |
+| `train_standin.py` | Trains a small stand-in policy, used to try the causal test before the full model existed |
 
 ## 1. Task and splits
 
@@ -42,15 +61,17 @@ item was settled.
     a downward gripper with yaw |yaw| < pi/2 (every grasp the expert makes),
     this is `(-pi, 0, -gripper_yaw)`.
   - `gripper`: 1 = open, -1 = closed.
-- **Proposed policy output:** `[x, y, z, gripper_yaw, gripper]` (5 numbers).
-  Convert it to the 7-number action with `ilr_env.expert.ee_pose_action(xyz,
-  gripper_yaw, gripper)`, the same helper the expert uses, so the recorder and
-  the deployed policy talk to the controller identically. Regressing raw Euler
+- **Policy output:** `[x, y, z, gripper_yaw, gripper]` (5 numbers), with the
+  position predicted relative to the current TCP.
+  Add back the TCP position at the moment of prediction, then convert to the
+  7-number action with `ilr_env.expert.ee_pose_action(xyz, gripper_yaw, gripper)`,
+  the same helper the expert uses, so the recorder and the deployed policy talk
+  to the controller identically. Regressing raw Euler
   angles is risky because roll sits on the +/-pi wrap-around. (R1.)
 - Robot-base frame = world/table frame shifted by +0.615 m along x (the base
   sits at world (-0.615, 0, 0), not rotated).
 
-## 3. The expert (implemented)
+## 3. The expert
 
 `ilr_env/expert.py`, `ScriptedExpert`. Heights are TCP heights above the table.
 
@@ -79,7 +100,7 @@ item was settled.
   included), all coherent, with the `panda_wristcam` robot. Episode length
   259-380 steps (mean 312, about 6.2 s). 206 simulation steps/s on the lab
   workstation (state only). Reproduce with `python scripts/run_expert.py`.
-- **Style (implemented, `ilr_env/style.py`):** each demo draws its own limits,
+- **Style (`ilr_env/style.py`):** each demo draws its own limits,
   log-uniform and independent: max speed 0.1-0.4 m/s, acceleration 0.5-2.0
   m/s^2, jerk 2-20 m/s^3. In a 200-demo check every clean demo was usable and
   the longest took 650 steps; noisy demos are longer, so recording uses
@@ -87,7 +108,7 @@ item was settled.
   default is 500, so any evaluation or replay must pass `max_episode_steps`
   explicitly.
 
-## 4. What one recorded demo contains (implemented)
+## 4. What one recorded demo contains
 
 `ilr_env/dataset.py` defines the format, `scripts/collect.py` records,
 `scripts/check_dataset.py` validates. A dataset is a directory:
@@ -119,7 +140,7 @@ Loading in training code:
 from ilr_env.dataset import load_manifest, load_demo, load_video, iter_demos
 metas = load_manifest(path)                # list of DemoMeta
 arrays = load_demo(path, metas[0].demo_id) # dict of numpy arrays
-frames = load_video(path, metas[0].demo_id, "hand_camera")  # (T+1, 128, 128, 3) uint8
+frames = load_video(path, metas[0].demo_id, "hand_camera")  # only if recorded with --images; (T+1, 128, 128, 3) uint8
 for meta, arrays in iter_demos(path, split="train"): ...
 ```
 
@@ -137,7 +158,7 @@ index. Clean demos are numbered `00`, `01`, ...; noisy demos `n20`, `n21`, ....
 | Field | Type | Meaning |
 |---|---|---|
 | `demo_id` | str | unique id, also the `.npz` file name, e.g. `train-0003-red-green-02` |
-| `split` | str | `train` / `val`: training intents only. `test`: layouts with one held-out intent plus one training intent; that training intent's demos are the held-out target's conflicting context and are test data. **Select training data by `split`, never by `held_out`.** No layout repeats across splits (by seed or by content). |
+| `split` | str | `train` / `val`: training intents only. `test`: layouts with one held-out intent plus one training intent; all of them are test data. **Select training data by `split`, never by `held_out`.** No layout repeats across splits (by seed or by content). |
 | `layout_id` | str | demos with the same `layout_id` share one table layout (e.g. `train-0003`) |
 | `seed` | int | demo seed: reproduces the demo (section 1) |
 | `layout` | float[20] | `Layout.to_array()`, world frame |
@@ -198,15 +219,15 @@ velocities (9), TCP pose (7: xyz + quaternion wxyz), 4 cube poses (4 x 7: xyz +
 quaternion wxyz, cube order from section 1), 4 zone centers (4 x 2, zone order
 from section 1). (R2.)
 
-**How speed and jerk are measured (implemented, `ilr_env/style.py`):**
+**How speed and jerk are measured (`ilr_env/style.py`):**
 derivatives of the measured TCP position (base frame, 50 Hz) with a
 Savitzky-Golay filter (cubic, 9 samples) applied to the whole trajectory, then
 restricted to the label window. The labels use the 95th percentile during
 `carry` rather than the mean, because the mean depends on how far the carry is:
 short carries spend most of their time speeding up and slowing down.
 
-Validation (`python scripts/style_check.py`, 200 demos, figure in
-`outputs/style/style_check.png`), as Spearman rank correlations:
+Validation (`python scripts/style_check.py`, 200 demos; it writes a figure to
+`outputs/style/style_check.png`, not kept in the repo), as Spearman rank correlations:
 
 | | vs commanded speed | vs commanded jerk |
 |---|---|---|
@@ -220,8 +241,9 @@ Validation (`python scripts/style_check.py`, 200 demos, figure in
   planner's targets do reach the commanded jerk, so this is the arm's PD
   controller smoothing sharp motion, not a measurement artifact. Commanded jerk
   above ~10 m/s^3 adds little real variety.
-- The mean-speed ratio depends on carry distance (rank correlation 0.61); the
-  95th-percentile ratio much less (0.46, and close to 1 for carries over 0.2 m).
+- The ratio of measured mean speed to commanded speed depends on carry distance
+  (rank correlation 0.61); the same ratio for the 95th percentile depends on it
+  less (0.46, and is close to 1 for carries over 0.2 m).
 - Measured labels and commanded limits are different quantities, so both are
   stored. (R3.)
 
@@ -233,7 +255,7 @@ frame per `obs` row (frame t is taken with `obs[t]`):
 |---|---|---|
 | `overhead` | far side of the table, about 37 degrees up, looking back at the robot | 0.85 rad |
 | `top_down` | straight down over the workspace; image up = away from the robot | 0.62 rad |
-| `hand_camera` | on the gripper (ManiSkill's `panda_wristcam` robot, now the env's default) | 90 degrees |
+| `hand_camera` | on the gripper (ManiSkill's `panda_wristcam` robot, the env's default) | 90 degrees |
 
 Each camera is stored as `demos/<demo_id>.<camera>.mp4`: H.264, 50 fps, full
 colour resolution (yuv444p, so the small coloured cubes keep their colours),
@@ -241,34 +263,37 @@ quality CRF 18. That is visually lossless: about 0.19 MB per camera per demo,
 against 14.5 MB raw or 9.4 MB as compressed npz. Read frames
 with `load_video`.
 
-## 5. Demo types and how many (proposed)
+## 5. Demo types and how many
 
 The loader builds contexts. Recording only provides the demos.
 
 | Type | Layout vs. target | Intent | Execution | Recorded as |
 |---|---|---|---|---|
-| clean | same | same | smooth | normal demo |
-| conflicting | same | a different training intent | smooth | normal demo of another intent |
-| noisy | same | same | sloppy operator | `noisy = true` |
-| irrelevant | different | any | smooth | any demo from another layout |
-| redirect | same | changes mid-carry | smooth, stops at the turn | `redirect` set; separate dataset, fallback only |
+| clean | any | same | smooth | normal demo |
+| conflicting | any | a different intent | smooth | normal demo of another intent |
+| noisy | any | same | sloppy operator | `noisy = true` |
+| redirect | same | changes mid-carry | smooth, stops at the turn | `redirect` set; separate dataset, not used |
 
-**Per layout (implemented in `collect.py`):** 2 intents, each with 5 clean
-demos (`--clean`), each in its own speed and jerk style; noisy demos are added in
-Phase 4. A context of up to 4 demos plus 1 target then always exists in the
-same layout, and each intent's demos are the other intent's conflicting demos.
-Train and val layouts use 2 training intents; test layouts use 1 held-out
+Context demos come from any layout. Training draws them from any layout with
+the right intent. Evaluation (`training/evaluate.py`, `spread_demos`) takes the 4
+demos from 4 different layouts, none of them the rollout's. The earlier
+"irrelevant" type (a demo from another layout) was dropped with the scene
+relevance factor on 2026-12-04: a demo of the right task in another arrangement
+is valid evidence.
+
+**Per layout (`collect.py`):** 2 intents, each with 5 clean
+demos (`--clean`), each in its own speed and jerk style; 2 noisy demos (`--noisy`)
+are added. Train and val layouts use 2 training intents; test layouts use 1 held-out
 intent plus 1 training intent. Pairs rotate between sharing the cube, sharing
 the zone and sharing neither, and the least-used intents are chosen first, so
-every intent appears about equally often. (R4, R11.)
+every training intent appears about equally often, and each held-out intent
+appears in exactly five test layouts. (R4, R11.)
 
-**Style within a context:** as proposed, every demo has its own style, so a
-target's style generally differs from its context demos'. If the policy is
-supposed to copy the context's style, demos must instead be recorded in style
-groups (the target and its context sharing one setting), and the counts above
-change. (R8.)
+**Style within a context:** every demo has its own style, so a target's style
+generally differs from its context demos'. The model decodes each demo's style
+but the policy isn't trained to copy it. (R8.)
 
-**Noisy demos ("sloppy operator", implemented in `ilr_env/noise.py`):** they
+**Noisy demos ("sloppy operator", `ilr_env/noise.py`):** they
 imitate what less skilled teleoperators do rather than adding artificial noise.
 One skill level per demo (uniform 0.3-1.0) sets how likely each behaviour is:
 each happens with probability `skill` (drift with probability
@@ -297,8 +322,8 @@ motion they belong to. A missed grasp is tagged `descend`, `grasp`, `lift`,
 `carry`. Use `noise.events` rather than the phase sequence to find noise. (R10.)
 
 Validation (`python scripts/noise_check.py`, 100 pairs recorded twice with the
-same layout, intent and style, once clean and once noisy; figure in
-`outputs/noise/noise_check.png`). AUC = probability that a random noisy demo
+same layout, intent and style, once clean and once noisy; it writes a figure to
+`outputs/noise/noise_check.png`, not kept in the repo). AUC = probability that a random noisy demo
 scores higher than a random clean one:
 
 | Measure | Clean median | Noisy median | AUC |
@@ -319,47 +344,48 @@ scores higher than a random clean one:
   (5th-95th percentile), off by more than 10% in 32% of pairs; jerk label median
   1.27, 0.97-1.75, off by more than 10% in 73%. Drift and corrections raise
   measured jerk, and detours and fiddles break the carry into short segments.
-- **Recommendation:** mask the speed and jerk losses on demos with
-  `noisy = true` (the flag is in the manifest), so noise isn't learned as a
-  style. (R9.)
+- **So training masks the speed and jerk losses** on demos with `noisy = true`
+  (the flag is in the manifest), and noise isn't learned as a style. (R9.)
 
-**Redirect demos (implemented in `ilr_env/redirect.py`, fallback only):** data
-for the counterfactual retraining in the README's causal test. The arm carries
-the cube toward the intent's zone, comes to rest after 30-70% of the way, then
-carries it to another zone and places it there. Both the starting and the final
+**Redirect demos (`ilr_env/redirect.py`, not used):** a fallback
+in case the model ignored the edit in the causal test. The model passed that
+test without them, so they were never needed; `pilot_v3` contains none. The arm carries
+the cube toward a first zone (`start_destination`), comes to rest after 30-70% of
+the way, then carries it to the final intent's zone and places it there. Both the starting and the final
 intent are training intents, so these exist on train and val layouts only.
-Steps from `switch_step` on are tagged `redirect`, and
+The second leg of the carry, starting at `switch_step`, is tagged `redirect`
+(then `lower`, `release` and `retreat` as usual), and
 `dataset.destination_per_step(meta)` gives the destination in force at each
 step; a per-step latent must use it rather than `meta.destination`.
 
 Record them as their own dataset (`collect.py --name <name>_redirect
 --test-layouts 0 --clean 0 --noisy 0 --redirect 2`, same `--seed` for the same
-layouts) and keep them out of the first model: the causal test asks whether a
+layouts) and keep them out of the main dataset: the causal test asks whether a
 policy trained on straight carries follows the edit, and training on redirects
-first would answer a different question.
+would answer a different question.
 
-**Pilot dataset for the midterm:** 100 train + 10 val + 20 test layouts x 2
-intents x (5 clean + 2 noisy) demos = 1,820 demos (1,300 clean, 520 noisy),
-about 1.3 hours and 130 MB on the lab workstation, from 181 steps/s measured at
-lowest priority beside a running training job (with `--images`, about 2.2
-hours and 1.2 GB; a throwaway 56-demo batch took 246 s and 35 MB). Recording uses
-`max_episode_steps=1500`, since slow styles plus noise can pass 1000 steps.
-The full dataset (~500 layouts) comes later.
+**The dataset (`pilot_v3`):** 130 layouts x 2 intents x (5 clean + 2 noisy)
+demos = 1,820 demos (1,300 clean, 520 noisy), 846K control steps and about 139 MB.
+It was recorded in 23 minutes with 6 workers, with no failures and no retries.
+Clean demos run 240-664 steps (median 370) and noisy ones 282-1,122 (median
+686), so recording uses `max_episode_steps=1500`. A larger set of about 500
+layouts was planned but never recorded.
 
 ## Decisions (R1-R11)
 
-Settled in the `architecture` branch implementation (Nov 3) and agreed by the team.
+Settled by the team on 2026-11-03. R4 and R11 were updated on 2026-12-04, when
+context demos started coming from any layout.
 
 | Item | Decision |
 |---|---|
 | R1 Policy output | 16-step chunks of `[dx, dy, dz, yaw, gripper]` relative to the current TCP, 8 executed per replan, converted with `ee_pose_action` to `pd_ee_pose` |
 | R2 Frames | Robot-base frame features via `frames.obs_to_base`; `obs` stays world frame on disk |
 | R3 Speed and jerk labels | One per demo: 95th percentile during `carry`, regression on log, z-scored labels. Commanded jerk range kept at 2-20 m/s^3 |
-| R4 Counts | Context K = 4, same layout; 2 intents x (5 clean + 2 noisy) per layout. Longest demo in `pilot_v3`: 1,122 steps |
+| R4 Counts | Context K = 4, demos from any layout (same layout until 2026-12-04); 2 intents x (5 clean + 2 noisy) recorded per layout. Longest demo in `pilot_v3`: 1,122 steps |
 | R5 Source and destination labels | Indices 0-3 as in section 1 |
 | R6 Observations | State only; cameras only with `collect.py --images` |
 | R7 Extra fields | Format v3 adds `source_pos` (T+1, 3) and `destination_pos` (T, 2) |
-| R8 Style in context | Not pursued for now: style is decoded, not imitated (demos keep independent styles) |
+| R8 Style in context | Not pursued: style is decoded, not imitated (demos keep independent styles) |
 | R9 Noisy demos | Never targets; speed and jerk losses masked on them (`style_mask`) |
 | R10 Noise events | Phase tags kept as recorded; events in `noise.events` |
-| R11 Intent pairs | Rotating share-cube / share-zone / share-neither pairs, one conflicting intent per layout |
+| R11 Intent pairs | Rotating share-cube / share-zone / share-neither pairs recorded per layout; the loader draws conflicting demos from any other intent |

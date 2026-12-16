@@ -1,12 +1,12 @@
 """Runs the causal test (ilr_env/intervention.py) in state-only mode, with no cameras.
 
     python scripts/intervention_check.py                                # the test's controls
-    python scripts/intervention_check.py --policy outputs/standin/h8.pt # a trained policy
+    python scripts/intervention_check.py --policy outputs/standin/h8.pt # a stand-in policy (train_standin.py)
     python scripts/intervention_check.py --layouts 2                    # quicker
 
 Each condition runs every training intent on `--layouts` fresh layouts. With an
 intervention, the destination block is overwritten halfway through the carry
-with a zone the block in the latent did not start with:
+with a different zone from the one it started with:
 
   baseline   no intervention: does the policy do the task at all?
   held_out   the edit gives a pair never seen in training (the causal test proper)

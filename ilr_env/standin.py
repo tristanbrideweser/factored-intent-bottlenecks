@@ -1,11 +1,12 @@
 """A small stand-in for the policy, used only to try the causal test on a learned model.
 
 There is no encoder or trust step here: the intent blocks are given directly as
-one-hot inputs, in place of the destination and source blocks of z_ctx. The
-network sees the measured poses and those blocks, and outputs an end-effector
-target and a gripper command. It answers one question: can a policy trained on
-state-only demos be steered by its destination block? Replace it with the real
-model once that exists; `run_rollout` only needs `reset` and `act`.
+one-hot inputs, in place of the source and destination blocks a real context
+would give. The network sees the measured poses and those blocks, and outputs an
+end-effector target and a gripper command. It answered one question before the
+full model was built: can a policy trained on state-only demos be steered by its
+destination block? The final model is in training/model.py and runs the same test
+through `ContextPolicy` in training/evaluate.py.
 """
 
 from __future__ import annotations
@@ -77,7 +78,7 @@ class StandinNet(nn.Module):
 
 
 class StandinPolicy:
-    """Runs a trained `StandinNet` as a `intervention.Policy`."""
+    """Runs a trained `StandinNet` as an `intervention.Policy`."""
 
     def __init__(self, net: StandinNet):
         self.net = net.eval()

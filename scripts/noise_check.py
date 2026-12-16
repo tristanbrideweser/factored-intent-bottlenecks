@@ -1,4 +1,4 @@
-"""Checks that noisy demos differ from clean ones the way sloppy operators do (Phase 4).
+"""Checks that noisy demos differ from clean ones the way sloppy operators do.
 
     python scripts/noise_check.py             # 100 clean/noisy pairs
     python scripts/noise_check.py --pairs 30

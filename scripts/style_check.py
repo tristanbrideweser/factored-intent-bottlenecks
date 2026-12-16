@@ -1,4 +1,4 @@
-"""Checks that sampled styles show up in the measured motion (Phase 2 validation).
+"""Checks that sampled styles show up in the measured motion.
 
     python scripts/style_check.py                 # 200 demos
     python scripts/style_check.py --demos 50 --seed 5000

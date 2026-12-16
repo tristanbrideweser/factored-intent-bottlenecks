@@ -7,7 +7,7 @@ Examples:
     # Same layouts from the perspective camera with the robot visible
     python scripts/render_env.py sheet --num 6 --camera render_camera --show-robot
 
-    # What the dataset camera sees (the angled overhead view)
+    # The angled overhead view (one of the cameras `collect.py --images` records)
     python scripts/render_env.py sheet --num 8 --camera overhead --show-robot
 
     # Held-out intents only, or one fixed intent across many layouts

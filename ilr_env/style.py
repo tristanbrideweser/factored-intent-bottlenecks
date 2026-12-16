@@ -6,9 +6,8 @@ commanded limits but the *measured* motion: `measure_motion` turns the recorded
 TCP positions into per-step speed and jerk, and `motion_labels` reduces them to
 one number per demo.
 
-The label definition lives only in `motion_labels`, so it can change (for
-example after the model team's review) without re-recording any data: every
-demo stores its full per-step TCP positions.
+The label definition lives only in `motion_labels`, so it can change without
+re-recording any data: every demo stores its full per-step TCP positions.
 """
 
 from __future__ import annotations

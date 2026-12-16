@@ -332,7 +332,7 @@ function show(result) {
       <p class="reason">Model: ${d.reason}${d.noise.length ? ` <span class="tag">${d.noise.join(", ")}</span>` : ""}</p>
       <video src="${d.video}" controls muted loop playsinline preload="metadata"></video>
     </div>`).join("");
-  $("rSeed").textContent = `Trust bars show how much the model believed each demo about the cube and the zone (red = below 0.5, rejected). Seed ${result.seed}.`;
+  $("rSeed").textContent = `Trust bars show how much the model believed each demo about the cube and the zone (red = below 0.5: down-weighted or ignored). Seed ${result.seed}.`;
   $("results").scrollIntoView({ behavior: "smooth" });
 }
 

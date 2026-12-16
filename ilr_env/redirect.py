@@ -1,14 +1,14 @@
 """Redirect demonstrations: the destination changes partway through the carry.
 
-If a trained policy ignores an overwritten destination block, the README's
-fallback retrains it on what the expert does when the destination really
-changes. These demos are that data: the arm carries the cube toward one zone,
+A fallback that the final model did not need: if a trained policy ignored an
+overwritten destination block, it could be retrained on what the expert does when
+the destination really changes. The arm carries the cube toward one zone,
 comes to rest, then carries it to another and places it there. The second leg is
 tagged `Phase.REDIRECT`, so its first step is the moment the destination changes.
 
-They are recorded on request and kept in their own dataset (`collect.py
---redirect`): training on them before the first causal test would teach the
-behaviour that test is meant to find out about.
+None are in the final dataset. `collect.py --redirect` records them, and they
+belong in a dataset of their own: training on them would teach the behaviour the
+causal test is meant to find out about.
 """
 
 from __future__ import annotations

@@ -8,7 +8,8 @@
 Layout k uses seed `--seed + k`, so the same layout is reused across intents.
 Writes outputs/expert/episodes.csv (one row per episode) and summary.json, and
 prints success rate and episode length per intent. A demo is "usable" when the
-task succeeded and the whole motion fit within the step limit.
+task succeeded, only the intended cube moved, and the whole motion fit within
+the step limit.
 """
 
 import argparse

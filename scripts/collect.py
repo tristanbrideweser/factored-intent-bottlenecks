@@ -8,8 +8,9 @@
 
 Writes outputs/datasets/<name>/. For every layout it records 2 intents, each
 with `--clean` demos in different execution styles plus `--noisy` sloppy-operator
-demos (ilr_env/noise.py), so the training loader can build same-layout contexts
-(clean, conflicting from the other intent, and noisy):
+demos (ilr_env/noise.py). The training loader mixes demos from any layout into a
+context: clean and noisy demos of the target intent, and conflicting demos of any
+other intent. The 2 intents of a layout are:
 
   train / val layouts: 2 training intents
   test layouts:        1 held-out intent + 1 training intent
@@ -19,9 +20,10 @@ neither, and each intent is used about equally often. Held-out intents never
 appear in train or val. Layout seeds are disjoint between splits.
 
 --redirect adds demos whose destination changes mid-carry (ilr_env/redirect.py),
-on train and val layouts only and only ever between training intents. They are
-the counterfactual fallback, so record them as a separate dataset: the same
---seed gives the same layouts, and the main dataset stays free of them.
+on train and val layouts only and only ever between training intents. They were a
+fallback that the final model did not need. If you record them, use a separate
+dataset: the same --seed gives the same layouts, and the main dataset stays free
+of them.
 
 Demos are state only by default. Pass --images to also record all three cameras
 (overhead, top_down, hand_camera) as one MP4 each (slower, much larger).

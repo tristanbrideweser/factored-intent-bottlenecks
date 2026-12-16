@@ -9,9 +9,9 @@ dataset gets its execution style.
 
 Actions are for the `pd_ee_pose` controller: an absolute TCP pose in the
 robot-base frame as [x, y, z, roll, pitch, yaw] (XYZ Euler angles), followed by
-the gripper command in [-1, 1] (-1 closed, 1 open). Build them with
-`ee_pose_action`, which the recorder and the deployed policy should share so
-both talk to the controller the same way.
+the gripper command in [-1, 1] (-1 closed, 1 open). They are built with
+`ee_pose_action`, which the recorder and the trained policy share, so both talk
+to the controller the same way.
 
 Each step is tagged with the phase it belongs to (see `Phase`), so later code
 can measure speed and jerk during, for example, the carry only.

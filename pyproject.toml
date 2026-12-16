@@ -15,7 +15,7 @@ dependencies = [
     "ruckig",
     "pillow",
     "scipy",  # Savitzky-Golay derivatives for speed and jerk labels
-    "matplotlib",  # validation figures in scripts/
+    "matplotlib",  # figures in scripts/ and training/
 ]
 
 [tool.setuptools]

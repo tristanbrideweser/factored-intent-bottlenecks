@@ -223,7 +223,7 @@ def check_render():
     return f"wrote {out.relative_to(REPO)} {img.shape}"
 
 
-CAMERAS = ("overhead", "top_down", "hand_camera")  # what the dataset records
+CAMERAS = ("overhead", "top_down", "hand_camera")  # what `collect.py --images` records
 
 
 @check("camera observations: overhead, top-down and wrist (rgb+state)")

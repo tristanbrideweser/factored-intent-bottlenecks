@@ -43,7 +43,7 @@ class PickPlace4x4Env(BaseEnv):
 
     **Observations:**
     - `obs_mode="state"`: flat 61-dim vector (robot qpos/qvel, TCP pose, 4 cube
-      poses, 4 zone xy), the policy's primary input
+      poses, 4 zone xy), the only observation the policy uses
     - `obs_mode="rgb+state"`: the same vector under `obs["state"]` plus three
       128x128 RGB cameras under `obs["sensor_data"][<camera>]["rgb"]` (camera
       matrices under `obs["sensor_param"]`); `collect.py --images` records them:
@@ -107,7 +107,7 @@ class PickPlace4x4Env(BaseEnv):
 
     @property
     def _default_sensor_configs(self):
-        # The dataset's external cameras, returned when obs_mode includes "rgb"
+        # The optional external cameras, returned when obs_mode includes "rgb"
         # (e.g. "rgb+state"). The wrist camera comes from the robot (panda_wristcam)
         # and is always 128x128.
         res = self.camera_resolution

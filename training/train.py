@@ -91,7 +91,7 @@ def main():
     val_sampler = (EpisodeSampler(val_demos, args.context, args.timesteps, config.history, config.chunk, stats)
                    if val_demos else None)
     print(f"{len(train_demos)} train and {len(val_demos)} val demos loaded in {time.time() - start:.0f} s, "
-          f"{len(sampler.targets)} target intents across {len(sampler.layouts)} layouts", flush=True)
+          f"{len(sampler.targets)} target demos across {len(sampler.layouts)} layouts", flush=True)
 
     weights = LossWeights(args.intent_weight, args.style_weight, args.trust_weight)
     model = FactoredPolicy(config).to(args.device)

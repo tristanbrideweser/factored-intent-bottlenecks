@@ -19,7 +19,7 @@ Simulator evaluation on the 20 test layouts, 20 rollouts per row. In every rollo
   - **Noisy:** the right task, done sloppily.
 - **Success:** the correct cube ends at rest on the correct zone, released, within 1,200 steps (24 s).
 - **Ended cleanly:** exactly one cube was moved, and it was released at rest on a zone.
-- **Trust in bad demos:** the average weight the model gives a bad demo, from 0 (ignored) to 1 (fully used). Clean demos get about 1.0.
+- **Trust in bad demos:** the lower of a demo's cube trust and zone trust, averaged over the bad demos, from 0 (ignored) to 1 (fully used). Clean demos get about 1.0, or 0.84 when 2 of the 4 demos conflict.
 - **AUROC:** how well trust separates bad demos from good ones. 1.0 is perfect; 0.5 is chance.
 - **Held-out tasks:** the 4 cube→zone pairs never seen in training (red→blue, yellow→green, magenta→black, white→cyan). The first five rows use these pairs.
 - **Seen pair:** a cube→zone pair that was in the training data.
